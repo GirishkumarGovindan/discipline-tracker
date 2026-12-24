@@ -6,7 +6,6 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Discipline Defaulter Tracker</title>
 
-  <!-- External Libraries (No polyfill.io) -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
@@ -43,6 +42,14 @@
       padding-bottom: 48px;
     }
 
+    /* Role Visibility Controls */
+    body.mode-teacher .admin-only { display: none !important; }
+    body.mode-teacher .admin-or-setup { display: none !important; }
+    body.mode-setup .admin-strict { display: none !important; }
+    body.mode-admin .teacher-only-pill { display: none !important; }
+    body.mode-setup .admin-session-bar { display: none !important; }
+    body.mode-teacher .admin-session-bar { display: none !important; }
+
     /* Header */
     .topbar {
       background: #0f172a;
@@ -53,6 +60,7 @@
       z-index: 40;
       box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
     }
+    body.mode-admin .topbar { background: #1e293b; border-bottom: 3px solid #f59e0b; }
     .topbar-inner {
       max-width: 1120px;
       margin: 0 auto;
@@ -62,32 +70,29 @@
       justify-content: space-between;
       gap: 10px;
     }
-    .brand h1 {
-      margin: 0;
-      font-size: 17px;
-      font-weight: 700;
-      letter-spacing: -0.01em;
+    .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+    .school-sub {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #cbd5e1;
+      margin-top: 2px;
     }
     .school-pill {
       display: inline-flex;
       align-items: center;
       gap: 6px;
       font-size: 12px;
-      color: #cbd5e1;
-      background: rgba(255, 255, 255, 0.08);
+      color: #fde68a;
+      background: rgba(245, 158, 11, 0.16);
       padding: 2px 8px;
       border-radius: 6px;
       margin-top: 3px;
       cursor: pointer;
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.35);
     }
-    .school-pill:hover { background: rgba(255, 255, 255, 0.16); color: #fff; }
-    .top-badges {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
+    .top-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
     .pill-btn {
       font-size: 12px;
       font-weight: 600;
@@ -99,9 +104,11 @@
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
     .pill-btn:hover { background: rgba(255, 255, 255, 0.2); }
+    .pill-admin { background: #f59e0b; color: #0f172a; border-color: #f59e0b; }
+    .pill-admin:hover { background: #fbbf24; }
     .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; background: #94a3b8; }
     .dot.ok { background: #10b981; }
     .dot.warn { background: #f59e0b; }
@@ -109,12 +116,12 @@
     .dot.pulse { animation: pulse 1.2s infinite; }
     @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
-    /* Network Banner */
-    .net-banner {
+    /* Banners */
+    .net-banner, .role-banner {
       display: none;
       max-width: 1120px;
       margin: 10px auto 0;
-      padding: 10px 14px;
+      padding: 9px 14px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 500;
@@ -123,9 +130,11 @@
       gap: 10px;
       flex-wrap: wrap;
     }
-    .net-banner.show { display: flex; }
+    .net-banner.show, .role-banner.show { display: flex; }
     .net-banner.offline { background: var(--bad-bg); color: #991b1b; border: 1px solid #fecaca; }
     .net-banner.weak { background: var(--warn-bg); color: #92400e; border: 1px solid #fde68a; }
+    .role-banner.admin-session-bar { background: #fef3c7; color: #78350f; border: 1px solid #fcd34d; }
+    .role-banner.setup-bar { background: #dbeafe; color: #1e3a8a; border: 1px solid #93c5fd; }
 
     /* Navigation Tabs */
     .tabs-wrap {
@@ -156,16 +165,14 @@
       border-radius: 8px;
       cursor: pointer;
       white-space: nowrap;
-      transition: background 0.15s, color 0.15s;
     }
     .tab-btn:hover { background: #f1f5f9; color: var(--ink); }
     .tab-btn.active { background: #eff6ff; color: var(--primary); }
 
-    /* Container & Cards */
+    /* Layout & Cards */
     .container { max-width: 1120px; margin: 16px auto; padding: 0 12px; }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
-
     .card {
       background: var(--card);
       border: 1px solid var(--border);
@@ -187,13 +194,7 @@
     .muted { color: var(--muted); font-size: 12px; }
 
     /* Forms & Buttons */
-    label.field-lbl {
-      display: block;
-      font-size: 12px;
-      font-weight: 600;
-      color: #334155;
-      margin-bottom: 4px;
-    }
+    label.field-lbl { display: block; font-size: 12px; font-weight: 600; color: #334155; margin-bottom: 4px; }
     input[type="text"], input[type="tel"], input[type="password"], input[type="url"],
     input[type="search"], select, textarea {
       width: 100%;
@@ -205,10 +206,7 @@
       background: #fff;
       font-family: inherit;
     }
-    input:focus, select:focus, textarea:focus {
-      outline: 2px solid #93c5fd;
-      border-color: var(--primary);
-    }
+    input:focus, select:focus, textarea:focus { outline: 2px solid #93c5fd; border-color: var(--primary); }
     .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
@@ -217,9 +215,7 @@
       .grid-4 { grid-template-columns: 1fr 1fr; }
       .tabs-wrap { top: 0; position: static; }
     }
-    @media (max-width: 480px) {
-      .grid-4 { grid-template-columns: 1fr; }
-    }
+    @media (max-width: 480px) { .grid-4 { grid-template-columns: 1fr; } }
 
     .btn {
       display: inline-flex;
@@ -235,7 +231,6 @@
       background: var(--primary);
       color: #fff;
       text-decoration: none;
-      transition: background 0.15s, opacity 0.15s;
     }
     .btn:hover { background: var(--primary-dk); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
@@ -248,7 +243,6 @@
     .btn-wa:hover { background: #15803d; }
     .btn-warn { background: var(--warn); }
     .btn-bad { background: var(--bad); }
-    .btn-bad:hover { background: #b91c1c; }
     .btn-outline-bad { background: #fff; color: var(--bad); border-color: #fca5a5; }
     .btn-outline-bad:hover { background: var(--bad-bg); }
 
@@ -308,7 +302,6 @@
       color: #94a3b8;
       text-align: center;
       border: 2px solid transparent;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
     #reader.flash-ok { border-color: #10b981; box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35); }
     #reader.flash-bad { border-color: #ef4444; box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.35); }
@@ -316,14 +309,8 @@
     .zoom-wrap { display: none; align-items: center; gap: 6px; font-size: 12px; flex: 1; min-width: 160px; }
     .zoom-wrap.show { display: flex; }
 
-    /* Student Search Results & Loaded Card */
-    .search-list {
-      max-height: 260px;
-      overflow-y: auto;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-top: 8px;
-    }
+    /* Search & Loaded Student */
+    .search-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; margin-top: 8px; }
     .search-item {
       padding: 10px 12px;
       border-bottom: 1px solid var(--border);
@@ -335,29 +322,9 @@
     }
     .search-item:last-child { border-bottom: none; }
     .search-item:hover { background: #eff6ff; }
-    .student-loaded {
-      border: 2px solid #93c5fd;
-      background: #eff6ff;
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
-    }
-
-    /* Held Draft Alert */
-    .held-card {
-      border: 2px solid #f59e0b;
-      background: #fffbeb;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 16px;
-    }
-    .unmatched-card {
-      border: 2px solid #f87171;
-      background: #fef2f2;
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 16px;
-    }
+    .student-loaded { border: 2px solid #93c5fd; background: #eff6ff; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .held-card { border: 2px solid #f59e0b; background: #fffbeb; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+    .unmatched-card { border: 2px solid #f87171; background: #fef2f2; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
 
     /* Tables */
     .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
@@ -368,117 +335,40 @@
     tr:hover td { background: #f8fafc; }
 
     /* KPIs & Charts */
-    .kpi {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      box-shadow: var(--shadow);
-    }
+    .kpi { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
     .kpi-lbl { font-size: 12px; color: var(--muted); font-weight: 600; }
     .kpi-val { font-size: 26px; font-weight: 800; margin: 4px 0 2px; line-height: 1.1; }
     .kpi-sub { font-size: 11px; color: var(--muted); }
-
     .bar-chart { display: flex; flex-direction: column; gap: 8px; }
-    .bar-row {
-      display: grid;
-      grid-template-columns: 110px 1fr 48px;
-      align-items: center;
-      gap: 10px;
-      cursor: pointer;
-      padding: 3px 4px;
-      border-radius: 6px;
-    }
+    .bar-row { display: grid; grid-template-columns: 110px 1fr 48px; align-items: center; gap: 10px; cursor: pointer; padding: 3px 4px; border-radius: 6px; }
     .bar-row:hover { background: #f1f5f9; }
     .bar-row.selected { background: #eff6ff; outline: 1px solid #93c5fd; }
     .bar-track { background: #e2e8f0; border-radius: 999px; height: 14px; overflow: hidden; }
-    .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; transition: width 0.25s; }
+    .bar-fill { height: 100%; background: var(--primary); border-radius: 999px; }
     .bar-fill.bad { background: var(--bad); }
     .bar-fill.ok { background: var(--ok); }
     .bar-label { font-size: 12px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .bar-count { font-size: 12px; font-weight: 700; text-align: right; }
 
-    /* Dropzone */
-    .dropzone {
-      border: 2px dashed #94a3b8;
-      border-radius: 10px;
-      padding: 20px;
-      text-align: center;
-      background: #f8fafc;
-      cursor: pointer;
-    }
+    .dropzone { border: 2px dashed #94a3b8; border-radius: 10px; padding: 20px; text-align: center; background: #f8fafc; cursor: pointer; }
     .dropzone.drag { border-color: var(--primary); background: #eff6ff; }
-
-    /* Reason Manager Row */
-    .reason-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      margin-bottom: 6px;
-      background: #fff;
-    }
+    .reason-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 6px; background: #fff; }
     .reason-row.hidden-item { opacity: 0.65; background: #f8fafc; }
 
     /* Modals */
     .modal-bg {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.62);
-      z-index: 100;
-      align-items: center;
-      justify-content: center;
-      padding: 14px;
-      overflow-y: auto;
+      display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.62);
+      z-index: 100; align-items: center; justify-content: center; padding: 14px; overflow-y: auto;
     }
     .modal-bg.open { display: flex; }
-    .modal {
-      background: #fff;
-      border-radius: 14px;
-      width: 100%;
-      max-width: 520px;
-      max-height: 92vh;
-      overflow-y: auto;
-      padding: 18px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
-    }
-    .modal-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      margin-bottom: 12px;
-      padding-bottom: 8px;
-      border-bottom: 1px solid var(--border);
-    }
+    .modal { background: #fff; border-radius: 14px; width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; padding: 18px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3); }
+    .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
     .modal-head h3 { margin: 0; font-size: 16px; }
-    .close-x {
-      border: none;
-      background: #f1f5f9;
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
-      font-size: 18px;
-      cursor: pointer;
-      color: #334155;
-    }
+    .close-x { border: none; background: #f1f5f9; width: 30px; height: 30px; border-radius: 8px; font-size: 18px; cursor: pointer; color: #334155; }
 
-    /* Dual ID Card Preview */
-    .id-card-box {
-      border: 2px solid #0f172a;
-      border-radius: 12px;
-      padding: 16px;
-      max-width: 320px;
-      margin: 0 auto 14px;
-      text-align: center;
-      background: #fff;
-    }
-    .id-card-school { font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; letter-spacing: 0.03em; }
+    /* ID Card */
+    .id-card-box { border: 2px solid #0f172a; border-radius: 12px; padding: 16px; max-width: 320px; margin: 0 auto 14px; text-align: center; background: #fff; }
+    .id-card-school { font-size: 12px; font-weight: 800; color: #0f172a; text-transform: uppercase; }
     .id-card-sub { font-size: 10px; color: #64748b; margin-bottom: 10px; }
     .id-qr-wrap { display: flex; justify-content: center; margin: 10px auto; }
     .id-card-name { font-size: 17px; font-weight: 800; margin: 6px 0 2px; }
@@ -486,122 +376,94 @@
     .id-barcode-wrap { border-top: 1px dashed #cbd5e1; padding-top: 8px; margin-top: 8px; }
     .id-barcode-wrap svg { max-width: 100%; height: auto; }
 
-    /* Code box */
-    .code-box {
-      background: #0f172a;
-      color: #e2e8f0;
-      padding: 12px;
-      border-radius: 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 11px;
-      max-height: 260px;
-      overflow: auto;
-      white-space: pre;
-    }
-
-    /* Toast */
-    .toast-wrap {
-      position: fixed;
-      bottom: 18px;
-      right: 14px;
-      left: 14px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 8px;
-      pointer-events: none;
-      z-index: 200;
-    }
-    .toast {
-      background: #0f172a;
-      color: #fff;
-      padding: 10px 14px;
-      border-radius: 10px;
-      font-size: 13px;
-      font-weight: 600;
-      max-width: 440px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-    }
+    .toast-wrap { position: fixed; bottom: 18px; right: 14px; left: 14px; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; z-index: 200; }
+    .toast { background: #0f172a; color: #fff; padding: 10px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; max-width: 440px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
     .toast.ok { background: #065f46; }
     .toast.warn { background: #92400e; }
     .toast.bad { background: #991b1b; }
 
-    /* Diagnostic List */
     .diag-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
     .diag-item { background: #f8fafc; border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
     .diag-k { font-size: 11px; color: var(--muted); font-weight: 600; }
     .diag-v { font-size: 13px; font-weight: 700; margin-top: 2px; word-break: break-word; }
-
-    /* Pagination */
     .pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+    .share-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
 
-    /* Print */
     @media print {
       body { background: #fff; padding: 0; }
       body[data-print-mode="idcard"] > *:not(#idCardModal) { display: none !important; }
-      body[data-print-mode="idcard"] #idCardModal {
-        display: flex !important;
-        position: static !important;
-        background: #fff !important;
-        padding: 0 !important;
-      }
+      body[data-print-mode="idcard"] #idCardModal { display: flex !important; position: static !important; background: #fff !important; padding: 0 !important; }
       body[data-print-mode="idcard"] .modal { box-shadow: none !important; max-height: none !important; }
       body[data-print-mode="idcard"] .no-print { display: none !important; }
-
-      body[data-print-mode="admin"] .topbar,
-      body[data-print-mode="admin"] .tabs-wrap,
-      body[data-print-mode="admin"] .net-banner,
-      body[data-print-mode="admin"] .no-print,
-      body[data-print-mode="admin"] .tab-panel:not(#tab-admin) { display: none !important; }
+      body[data-print-mode="admin"] .topbar, body[data-print-mode="admin"] .tabs-wrap,
+      body[data-print-mode="admin"] .net-banner, body[data-print-mode="admin"] .role-banner,
+      body[data-print-mode="admin"] .no-print, body[data-print-mode="admin"] .tab-panel:not(#tab-admin) { display: none !important; }
       body[data-print-mode="admin"] #tab-admin { display: block !important; }
-      body[data-print-mode="admin"] .card,
-      body[data-print-mode="admin"] .kpi { box-shadow: none !important; break-inside: avoid; }
+      body[data-print-mode="admin"] .card, body[data-print-mode="admin"] .kpi { box-shadow: none !important; break-inside: avoid; }
     }
   </style>
 </head>
-<body>
+<body class="mode-setup">
 
   <!-- Top Header -->
   <header class="topbar">
     <div class="topbar-inner">
       <div class="brand">
         <h1>Discipline Defaulter Tracker</h1>
-        <button type="button" class="school-pill" id="schoolPillBtn" title="Click to edit School Name">
-          <span id="schoolNameDisplay">PM SHRI Kendriya Vidyalaya Kannur</span> ✎
+        <div class="school-sub" id="schoolReadOnly">
+          <span id="schoolNameDisplayRO">PM SHRI Kendriya Vidyalaya Kannur</span>
+        </div>
+        <button type="button" class="school-pill admin-only" id="schoolPillBtn" style="display:none;" title="Edit School Name">
+          <span id="schoolNameDisplayEdit">PM SHRI Kendriya Vidyalaya Kannur</span> ✎
         </button>
       </div>
       <div class="top-badges">
         <button type="button" class="pill-btn" id="teacherPillBtn" title="Set your teacher name">
           👤 <span id="teacherNameDisplay">Set Teacher Name</span>
         </button>
-        <button type="button" class="pill-btn" id="syncPillBtn" title="Cloud Sync Status">
+        <button type="button" class="pill-btn" id="syncPillBtn" title="Refresh from Google Sheet">
           <span class="dot" id="syncDot"></span>
-          <span id="syncPillText">Local Demo</span>
+          <span id="syncPillText">Setup</span>
+        </button>
+        <button type="button" class="pill-btn teacher-only-pill" id="adminLoginOpenBtn" title="Sign in as Admin">
+          🔒 Admin
+        </button>
+        <button type="button" class="pill-btn pill-admin admin-strict" id="adminLogoutBtn" title="Lock Admin Mode and return to Teacher View">
+          🛡 Logout
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Persistent Offline / Weak Signal Banner -->
+  <!-- Active Admin / Setup / Network Banners -->
+  <div class="role-banner admin-session-bar" id="adminSessionBanner">
+    <span id="adminSessionText"><strong>Admin Mode Active</strong> — Full roster, delete (archived), import &amp; settings unlocked.</span>
+    <button type="button" class="btn btn-sm btn-bad" id="bannerLogoutBtn">Lock / Return to Teacher View</button>
+  </div>
+
+  <div class="role-banner setup-bar" id="setupBanner">
+    <span><strong>First-Time Setup / Demo Mode:</strong> Open <strong>Cloud Sync</strong> to paste your Google Apps Script <code>/exec</code> URL and enable Admin PIN protection.</span>
+  </div>
+
   <div class="net-banner" id="netBanner">
     <span id="netBannerText">You are offline.</span>
     <button type="button" class="btn btn-sm btn-sec" id="netRetryBtn">Retry Sync</button>
   </div>
 
-  <!-- Tabs -->
+  <!-- Navigation Tabs -->
   <nav class="tabs-wrap">
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="log">Log Incident</button>
-      <button type="button" class="tab-btn" data-tab="defaulters">Defaulters &amp; Logs</button>
-      <button type="button" class="tab-btn" data-tab="students">Student Database</button>
-      <button type="button" class="tab-btn" data-tab="admin">Principal / Admin</button>
-      <button type="button" class="tab-btn" data-tab="cloud">Cloud Sync</button>
+      <button type="button" class="tab-btn" data-tab="defaulters" id="defTabBtn">Defaulters (View)</button>
+      <button type="button" class="tab-btn admin-only" data-tab="students">Student Database</button>
+      <button type="button" class="tab-btn admin-only" data-tab="admin">Principal / Admin</button>
+      <button type="button" class="tab-btn admin-or-setup" data-tab="cloud">Cloud Sync</button>
     </div>
   </nav>
 
   <main class="container">
 
-    <!-- ================= TAB 1: LOG INCIDENT ================= -->
+    <!-- ================= TAB 1: LOG INCIDENT (TEACHER + ADMIN) ================= -->
     <section id="tab-log" class="tab-panel active">
 
       <!-- Held Unsent Draft Recovery -->
@@ -624,32 +486,29 @@
           <button type="button" class="btn btn-sm btn-sec" id="closeUnmatchedBtn">Dismiss</button>
         </div>
         <div id="unmatchedInfo" style="font-size:13px;margin-bottom:8px;"></div>
-        <label class="field-lbl">Link this scanned UID to an existing student:</label>
+        <label class="field-lbl">Link this scanned UID to an existing student (blank UID only for teachers):</label>
         <input type="search" id="unmatchedSearch" placeholder="Type student name, Student ID, or class..." />
         <div id="unmatchedResults" class="search-list" style="display:none;background:#fff;"></div>
-        <div class="row" style="margin-top:10px;">
+        <div class="row admin-only" style="margin-top:10px;">
           <button type="button" class="btn btn-sm" id="addUnmatchedNewBtn">+ Add New Student with This UID</button>
         </div>
       </div>
 
       <div class="grid-2">
-        <!-- Scanner Card -->
+        <!-- Scanner -->
         <div class="card">
           <div class="card-head">
             <h2>Scan Student ID Card</h2>
             <span class="badge b-blue">QR + UID Barcode</span>
           </div>
-
           <div class="mode-pills" id="scanModePills">
             <button type="button" class="mode-pill active" data-mode="auto">Auto (Both)</button>
             <button type="button" class="mode-pill" data-mode="qr">QR Focus</button>
             <button type="button" class="mode-pill" data-mode="barcode">UID Barcode</button>
           </div>
-
           <div id="reader">
             <div style="padding:20px;">Camera stopped.<br/><span style="font-size:12px;">Tap Start Camera below or scan a photo.</span></div>
           </div>
-
           <div class="cam-controls">
             <button type="button" class="btn" id="startCamBtn">Start Camera</button>
             <button type="button" class="btn btn-sec" id="stopCamBtn" style="display:none;">Stop</button>
@@ -660,23 +519,20 @@
               <input type="file" id="scanPhotoInput" accept="image/*" capture="environment" style="display:none;" />
             </label>
           </div>
-
           <div class="zoom-wrap" id="zoomWrap">
             <span>Zoom:</span>
             <input type="range" id="zoomSlider" min="1" max="3" step="0.1" value="1" />
             <span id="zoomVal">1.0×</span>
           </div>
-
-          <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+          <div class="row admin-only" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
             <span class="muted">Test without card:</span>
             <button type="button" class="btn btn-sec btn-sm" id="simQrBtn">Simulate QR (ID)</button>
             <button type="button" class="btn btn-sec btn-sm" id="simBarcodeBtn">Simulate Barcode (UID)</button>
           </div>
         </div>
 
-        <!-- Search + Incident Logging Card -->
+        <!-- Search + Incident Form -->
         <div>
-          <!-- Manual Search -->
           <div class="card">
             <div class="card-head">
               <h2>Search Student (No ID Card)</h2>
@@ -691,20 +547,17 @@
             <div id="manualSearchResults" class="search-list" style="display:none;"></div>
           </div>
 
-          <!-- Selected Student & Reason Form -->
           <div class="card">
             <div class="card-head">
               <h2>Log Discipline Incident</h2>
               <div class="row" style="gap:6px;">
                 <span class="badge b-gray" id="reasonsSourceBadge">Local defaults</span>
-                <button type="button" class="btn btn-sec btn-sm" id="refreshChipsBtn" title="Refresh reason chips from Google Sheet">↻ Chips</button>
+                <button type="button" class="btn btn-sec btn-sm" id="refreshChipsBtn" title="Refresh reason chips from Sheet">↻ Chips</button>
               </div>
             </div>
-
             <div id="noStudentHint" class="muted" style="padding:10px;background:#f8fafc;border-radius:8px;margin-bottom:10px;">
               Scan a QR code / bottom UID barcode, or search a student above to load details.
             </div>
-
             <div id="loadedStudentCard" class="student-loaded" style="display:none;"></div>
 
             <label class="field-lbl">Quick-Tap Reason Chips:</label>
@@ -714,7 +567,7 @@
             <input type="text" id="reasonInput" placeholder="Enter reason..." autocomplete="off" />
 
             <div id="quickPhoneWrap" style="margin-top:10px;display:none;">
-              <label class="field-lbl" for="quickPhoneInput">Parent WhatsApp Number (optional — saves to sheet):</label>
+              <label class="field-lbl" for="quickPhoneInput">Parent WhatsApp Number (optional — saves if blank):</label>
               <input type="tel" id="quickPhoneInput" placeholder="10-digit mobile number (auto +91)" />
             </div>
 
@@ -728,7 +581,7 @@
       </div>
     </section>
 
-    <!-- ================= TAB 2: DEFAULTERS & LOGS ================= -->
+    <!-- ================= TAB 2: DEFAULTERS (READ-ONLY FOR TEACHERS) ================= -->
     <section id="tab-defaulters" class="tab-panel">
       <div class="grid-4" style="margin-bottom:16px;" id="defaulterKpis"></div>
 
@@ -737,7 +590,7 @@
           <h2>Defaulters Summary</h2>
           <div class="row">
             <button type="button" class="btn btn-sec btn-sm" id="defRefreshBtn">↻ Sync</button>
-            <button type="button" class="btn btn-ok btn-sm" id="exportReportBtn">Export Report (.xlsx)</button>
+            <button type="button" class="btn btn-ok btn-sm admin-only" id="exportReportBtn">Export Report (.xlsx)</button>
           </div>
         </div>
         <div class="row" style="margin-bottom:12px;">
@@ -754,14 +607,7 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr>
-                <th>Student</th>
-                <th>Class</th>
-                <th>ID / UID</th>
-                <th>Strikes</th>
-                <th>Latest Reason</th>
-                <th>Actions</th>
-              </tr>
+              <tr><th>Student</th><th>Class</th><th>ID / UID</th><th>Strikes</th><th>Latest Reason</th><th>Actions</th></tr>
             </thead>
             <tbody id="defSummaryBody"></tbody>
           </table>
@@ -777,13 +623,8 @@
           <table>
             <thead>
               <tr>
-                <th>Date / Time</th>
-                <th>Student</th>
-                <th>Class</th>
-                <th>ID / UID</th>
-                <th>Reason</th>
-                <th>Logged By</th>
-                <th>Action</th>
+                <th>Date / Time</th><th>Student</th><th>Class</th><th>ID / UID</th><th>Reason</th><th>Logged By</th>
+                <th class="admin-only">Action</th>
               </tr>
             </thead>
             <tbody id="incLogBody"></tbody>
@@ -792,7 +633,7 @@
       </div>
     </section>
 
-    <!-- ================= TAB 3: STUDENT DATABASE ================= -->
+    <!-- ================= TAB 3: STUDENT DATABASE (ADMIN ONLY) ================= -->
     <section id="tab-students" class="tab-panel">
       <div class="card">
         <div class="card-head">
@@ -804,13 +645,10 @@
           <div class="muted" style="margin-top:4px;">Supports Student ID, barcode UID, Name, Class, Section, and optional Parent Phone.</div>
           <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" />
         </div>
-
         <div id="importMappingWrap" style="display:none;margin-top:14px;">
           <h3>Verify Column Mapping</h3>
           <div class="grid-4" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:12px;" id="mappingSelects"></div>
-          <div class="table-wrap" style="margin-bottom:12px;">
-            <table id="importPreviewTable"></table>
-          </div>
+          <div class="table-wrap" style="margin-bottom:12px;"><table id="importPreviewTable"></table></div>
           <div class="row" style="margin-bottom:10px;">
             <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;">
               <input type="radio" name="importMode" value="merge" checked /> Merge (Recommended — keeps saved UIDs &amp; phone numbers)
@@ -834,22 +672,11 @@
         </div>
         <div class="row" style="margin-bottom:10px;">
           <input type="search" id="stuSearch" placeholder="Search name, Student ID, UID..." style="flex:2;min-width:180px;" />
-          <select id="stuClassFilter" style="flex:1;min-width:120px;">
-            <option value="">All Classes</option>
-          </select>
+          <select id="stuClassFilter" style="flex:1;min-width:120px;"><option value="">All Classes</option></select>
         </div>
         <div class="table-wrap">
           <table>
-            <thead>
-              <tr>
-                <th>Student ID</th>
-                <th>Barcode UID</th>
-                <th>Name</th>
-                <th>Class</th>
-                <th>Parent Phone</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
+            <thead><tr><th>Student ID</th><th>Barcode UID</th><th>Name</th><th>Class</th><th>Parent Phone</th><th>Actions</th></tr></thead>
             <tbody id="stuTableBody"></tbody>
           </table>
         </div>
@@ -863,124 +690,119 @@
       </div>
     </section>
 
-    <!-- ================= TAB 4: PRINCIPAL / ADMIN ================= -->
+    <!-- ================= TAB 4: PRINCIPAL / ADMIN (ADMIN ONLY) ================= -->
     <section id="tab-admin" class="tab-panel">
-
-      <!-- Optional PIN Lock Gate -->
-      <div class="card" id="adminLockGate" style="display:none;max-width:400px;margin:20px auto;text-align:center;">
-        <h2>Admin View Locked</h2>
-        <p class="muted">Enter your local convenience PIN to open Principal / Admin analytics.</p>
-        <input type="password" id="adminUnlockInput" placeholder="Enter PIN" style="text-align:center;margin-bottom:10px;" />
-        <button type="button" class="btn" id="adminUnlockBtn" style="width:100%;">Unlock Admin View</button>
+      <div class="card no-print">
+        <div class="card-head" style="margin-bottom:10px;">
+          <h2>Principal / Admin Analytics</h2>
+          <div class="row">
+            <button type="button" class="btn btn-sec btn-sm admin-strict" id="changePinBtn">Change Admin PIN</button>
+            <button type="button" class="btn btn-sec btn-sm" id="printBriefingBtn">Print Briefing</button>
+            <button type="button" class="btn btn-ok btn-sm" id="exportAdminBtn">Export Analytics (.xlsx)</button>
+          </div>
+        </div>
+        <div class="row">
+          <select id="adminTimeFilter" style="width:auto;min-width:140px;">
+            <option value="all">All Time</option>
+            <option value="today">Today</option>
+            <option value="7">Last 7 Days</option>
+            <option value="30">Last 30 Days</option>
+          </select>
+          <select id="adminClassFilter" style="width:auto;min-width:140px;"><option value="">All Classes</option></select>
+          <span class="muted" id="adminFilterSummary"></span>
+        </div>
       </div>
 
-      <div id="adminContent">
-        <div class="card no-print">
-          <div class="card-head" style="margin-bottom:10px;">
-            <h2>Principal / Admin Analytics</h2>
-            <div class="row">
-              <button type="button" class="btn btn-sec btn-sm" id="pinToggleBtn">Set PIN Lock</button>
-              <button type="button" class="btn btn-sec btn-sm" id="printBriefingBtn">Print Briefing</button>
-              <button type="button" class="btn btn-ok btn-sm" id="exportAdminBtn">Export Analytics (.xlsx)</button>
-            </div>
-          </div>
-          <div class="row">
-            <select id="adminTimeFilter" style="width:auto;min-width:140px;">
-              <option value="all">All Time</option>
-              <option value="today">Today</option>
-              <option value="7">Last 7 Days</option>
-              <option value="30">Last 30 Days</option>
-            </select>
-            <select id="adminClassFilter" style="width:auto;min-width:140px;">
-              <option value="">All Classes</option>
-            </select>
-            <span class="muted" id="adminFilterSummary"></span>
-          </div>
-        </div>
+      <div class="grid-4" style="margin-bottom:16px;" id="adminKpis"></div>
 
-        <div class="grid-4" style="margin-bottom:16px;" id="adminKpis"></div>
-
-        <div class="grid-2">
-          <div class="card">
-            <div class="card-head">
-              <h2>Class-Wise Infractions</h2>
-              <span class="muted">Click a bar to filter</span>
-            </div>
-            <div class="bar-chart" id="classBarChart"></div>
-          </div>
-          <div class="card">
-            <h2>Category Breakdown (by Reason)</h2>
-            <div class="bar-chart" id="reasonBarChart"></div>
-          </div>
-        </div>
-
-        <div class="grid-2">
-          <div class="card">
-            <h2>Section-Wise Breakdown</h2>
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr><th>Class</th><th>Section</th><th>Incidents</th><th>Unique Students</th><th>3+ Critical</th></tr>
-                </thead>
-                <tbody id="sectionBreakBody"></tbody>
-              </table>
-            </div>
-          </div>
-          <div class="card">
-            <h2>Teacher Logging Activity</h2>
-            <div class="bar-chart" id="teacherBarChart"></div>
-          </div>
-        </div>
-
+      <div class="grid-2">
         <div class="card">
-          <h2>Top Repeat Defaulters</h2>
+          <div class="card-head"><h2>Class-Wise Infractions</h2><span class="muted">Click a bar to filter</span></div>
+          <div class="bar-chart" id="classBarChart"></div>
+        </div>
+        <div class="card">
+          <h2>Category Breakdown (by Reason)</h2>
+          <div class="bar-chart" id="reasonBarChart"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Section-Wise Breakdown</h2>
           <div class="table-wrap">
             <table>
-              <thead>
-                <tr><th>#</th><th>Student</th><th>Class</th><th>Strikes</th><th>Reasons</th><th>Reported By</th><th class="no-print">Actions</th></tr>
-              </thead>
-              <tbody id="repeatLeaderBody"></tbody>
+              <thead><tr><th>Class</th><th>Section</th><th>Incidents</th><th>Unique Students</th><th>3+ Critical</th></tr></thead>
+              <tbody id="sectionBreakBody"></tbody>
             </table>
           </div>
         </div>
+        <div class="card">
+          <h2>Teacher Logging Activity</h2>
+          <div class="bar-chart" id="teacherBarChart"></div>
+        </div>
+      </div>
 
-        <!-- Manage Incident Reason Chips -->
-        <div class="card no-print">
-          <div class="card-head">
-            <div>
-              <h2>Manage Incident Reason Chips</h2>
-              <div class="muted">Changes sync directly to the <strong>Reasons</strong> tab in Google Sheets for all teachers.</div>
-            </div>
-            <span class="badge b-gray" id="adminReasonsBadge">Local defaults</span>
+      <div class="card">
+        <h2>Top Repeat Defaulters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Student</th><th>Class</th><th>Strikes</th><th>Reasons</th><th>Reported By</th><th class="no-print">Actions</th></tr></thead>
+            <tbody id="repeatLeaderBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Manage Incident Reason Chips -->
+      <div class="card no-print">
+        <div class="card-head">
+          <div>
+            <h2>Manage Incident Reason Chips</h2>
+            <div class="muted">Syncs to the <strong>Reasons</strong> tab in Google Sheets for all teachers.</div>
           </div>
+          <span class="badge b-gray" id="adminReasonsBadge">Local defaults</span>
+        </div>
+        <div class="row" style="margin-bottom:12px;">
+          <input type="text" id="newReasonInput" placeholder="Add new reason chip..." style="flex:1;min-width:200px;" />
+          <button type="button" class="btn" id="addReasonBtn">+ Add Reason</button>
+        </div>
+        <div id="reasonManagerList"></div>
+        <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
+          <button type="button" class="btn btn-sec btn-sm" id="adminSyncReasonsBtn">↻ Sync from Sheet</button>
+          <button type="button" class="btn btn-sec btn-sm" id="adminPushReasonsBtn">↑ Push All to Sheet</button>
+          <button type="button" class="btn btn-outline-bad btn-sm" id="adminResetReasonsBtn">Reset Defaults</button>
+        </div>
+        <div style="margin-top:12px;">
+          <span class="muted" style="font-weight:600;">Live Preview (Active Chips Shown to Teachers):</span>
+          <div class="chips" id="adminReasonPreview"></div>
+        </div>
+      </div>
 
-          <div class="row" style="margin-bottom:12px;">
-            <input type="text" id="newReasonInput" placeholder="Add new reason chip (e.g., Late to Assembly)..." style="flex:1;min-width:200px;" />
-            <button type="button" class="btn" id="addReasonBtn">+ Add Reason</button>
+      <!-- Deleted Archive (Soft-Delete Recovery) -->
+      <div class="card no-print admin-strict">
+        <div class="card-head">
+          <div>
+            <h2>Deleted Archive (<code>Archive_Deleted</code>)</h2>
+            <div class="muted">Deleted students and incidents are moved here so mistakes can be restored in one click.</div>
           </div>
-
-          <div id="reasonManagerList"></div>
-
-          <div class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);">
-            <button type="button" class="btn btn-sec btn-sm" id="adminSyncReasonsBtn">↻ Sync from Sheet</button>
-            <button type="button" class="btn btn-sec btn-sm" id="adminPushReasonsBtn">↑ Push All to Sheet</button>
-            <button type="button" class="btn btn-outline-bad btn-sm" id="adminResetReasonsBtn">Reset Defaults</button>
-          </div>
-
-          <div style="margin-top:12px;">
-            <span class="muted" style="font-weight:600;">Live Preview (Active Chips Shown to Teachers):</span>
-            <div class="chips" id="adminReasonPreview"></div>
-          </div>
+          <button type="button" class="btn btn-sec btn-sm" id="loadArchiveBtn">↻ Load Archive</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Deleted At</th><th>Type</th><th>By</th><th>Original ID</th><th>Summary</th><th>Action</th></tr></thead>
+            <tbody id="archiveTableBody">
+              <tr><td colspan="6" class="muted" style="text-align:center;padding:12px;">Click Load Archive to view deleted items.</td></tr>
+            </tbody>
+          </table>
         </div>
       </div>
     </section>
 
-    <!-- ================= TAB 5: CLOUD SYNC ================= -->
+    <!-- ================= TAB 5: CLOUD SYNC (ADMIN OR INITIAL SETUP) ================= -->
     <section id="tab-cloud" class="tab-panel">
       <div class="card">
-        <h2>Google Sheets Cloud Connection (Online-First v2.0)</h2>
+        <h2>Google Sheets Cloud Connection (v3.0 Role-Separated)</h2>
         <p class="muted" style="margin-top:4px;">
-          Paste your deployed Google Apps Script Web App URL (ends in <code>/exec</code>). Incident saves require a live connection when configured so cross-teacher 3-strike counts stay synchronized.
+          Paste your deployed <code>Code.gs</code> v3.0 Web App URL (ends in <code>/exec</code>). Teachers do not see this tab once connected.
         </p>
         <label class="field-lbl" for="apiUrlInput">Apps Script Web App URL:</label>
         <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" style="margin-bottom:10px;" />
@@ -988,38 +810,33 @@
           <button type="button" class="btn btn-ok" id="saveApiBtn">Save &amp; Sync Now</button>
           <button type="button" class="btn btn-sec" id="pingBtn">Test Connection (Ping)</button>
           <button type="button" class="btn btn-sec" id="cloudSyncReasonsBtn">Sync Reasons Only</button>
-          <button type="button" class="btn btn-outline-bad" id="disconnectApiBtn">Disconnect (Local Demo)</button>
+          <button type="button" class="btn btn-outline-bad" id="disconnectApiBtn">Disconnect (Setup Mode)</button>
         </div>
       </div>
 
       <div class="card">
-        <h2>Cache &amp; Retry Diagnostics</h2>
+        <h2>Cache &amp; Security Diagnostics</h2>
         <div class="diag-grid" id="diagGrid"></div>
       </div>
 
       <div class="card" id="shareCard" style="display:none;">
-        <h2>Share with Other Teachers</h2>
-        <p class="muted">Send this one-click link to staff. Opening it connects their phone to the same Google Sheet automatically.</p>
-        <input type="text" id="teacherShareUrl" readonly style="margin-bottom:10px;background:#f8fafc;" />
-        <div class="row">
-          <button type="button" class="btn" id="copyShareBtn">Copy Teacher Link</button>
-          <a class="btn btn-wa" id="waShareBtn" target="_blank" rel="noopener">Share via WhatsApp</a>
+        <h2>Share Links (Teacher vs Admin)</h2>
+        <div class="share-box">
+          <div style="font-weight:700;margin-bottom:4px;">1. Teacher Scanning Link (Safe for Staff WhatsApp Group)</div>
+          <div class="muted" style="margin-bottom:6px;">Opens straight into the restricted view: <strong>Log Incident</strong> + read-only <strong>Defaulters (View)</strong>.</div>
+          <input type="text" id="teacherShareUrl" readonly style="margin-bottom:8px;background:#fff;" />
+          <div class="row">
+            <button type="button" class="btn btn-sm" id="copyTeacherShareBtn">Copy Teacher Link</button>
+            <a class="btn btn-wa btn-sm" id="waTeacherShareBtn" target="_blank" rel="noopener">Share via WhatsApp</a>
+          </div>
         </div>
-      </div>
-
-      <div class="card">
-        <div class="card-head">
-          <h2>Google Apps Script Deployment Checklist</h2>
-          <button type="button" class="btn btn-sec btn-sm" id="toggleGuideBtn">Show / Hide</button>
-        </div>
-        <div id="guideBody">
-          <ol style="margin:6px 0 10px 18px;padding:0;font-size:13px;line-height:1.6;">
-            <li>Open a blank Google Sheet and click <strong>Extensions → Apps Script</strong>.</li>
-            <li>Paste the latest <strong><code>Code.gs</code> v2.0</strong> code and save (<code>Ctrl+S</code>).</li>
-            <li>Click <strong>Deploy → New deployment → Web app</strong> (or <strong>Manage deployments → Edit → New version</strong> to keep the same URL).</li>
-            <li>Set <strong>Execute as: Me</strong> and <strong>Who has access: Anyone</strong>, authorize, and paste the <code>/exec</code> URL above.</li>
-          </ol>
-          <p class="muted">Tabs auto-created &amp; auto-migrated: <code>Students</code>, <code>Incidents</code>, and <code>Reasons</code>.</p>
+        <div class="share-box" style="margin-bottom:0;border-color:#fcd34d;background:#fffbeb;">
+          <div style="font-weight:700;margin-bottom:4px;">2. Admin Sign-In Link (Keep Private / Bookmark)</div>
+          <div class="muted" style="margin-bottom:6px;">Opens directly to the server-verified <strong>Admin PIN</strong> prompt for roster, delete &amp; analytics management.</div>
+          <input type="text" id="adminShareUrl" readonly style="margin-bottom:8px;background:#fff;" />
+          <div class="row">
+            <button type="button" class="btn btn-warn btn-sm" id="copyAdminShareBtn">Copy Admin Link</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1028,7 +845,48 @@
 
   <!-- ================= MODALS ================= -->
 
-  <!-- 3-Strike / Parent WhatsApp Warning Modal -->
+  <!-- Admin Login / First-Time PIN Setup Modal -->
+  <div class="modal-bg" id="adminAuthModal">
+    <div class="modal" style="max-width:400px;">
+      <div class="modal-head">
+        <h3 id="aaTitle">🔒 Admin Sign In</h3>
+        <button type="button" class="close-x" data-close="adminAuthModal">×</button>
+      </div>
+      <p class="muted" id="aaDesc" style="margin-top:0;"></p>
+      <label class="field-lbl" for="aaPinInput">Admin PIN (4–12 characters):</label>
+      <input type="password" id="aaPinInput" placeholder="Enter PIN" autocomplete="current-password" style="margin-bottom:10px;" />
+      <div id="aaConfirmWrap" style="display:none;margin-bottom:10px;">
+        <label class="field-lbl" for="aaPinConfirm">Confirm Admin PIN:</label>
+        <input type="password" id="aaPinConfirm" placeholder="Re-enter PIN" autocomplete="new-password" />
+      </div>
+      <div id="aaErrorMsg" style="color:#b91c1c;font-size:12px;font-weight:600;margin-bottom:8px;"></div>
+      <div class="row">
+        <button type="button" class="btn btn-ok" id="aaSubmitBtn" style="flex:1;">Sign In</button>
+        <button type="button" class="btn btn-sec" data-close="adminAuthModal">Cancel</button>
+      </div>
+      <div class="muted" style="margin-top:10px;">Forgot PIN? Open Google Sheets → Extensions → Apps Script and run <code>resetAdminPinFromEditor()</code>.</div>
+    </div>
+  </div>
+
+  <!-- Change Admin PIN Modal -->
+  <div class="modal-bg" id="changePinModal">
+    <div class="modal" style="max-width:380px;">
+      <div class="modal-head">
+        <h3>Change Admin PIN</h3>
+        <button type="button" class="close-x" data-close="changePinModal">×</button>
+      </div>
+      <label class="field-lbl" for="cpNewPin">New Admin PIN (4–12 characters):</label>
+      <input type="password" id="cpNewPin" style="margin-bottom:10px;" />
+      <label class="field-lbl" for="cpConfirmPin">Confirm New PIN:</label>
+      <input type="password" id="cpConfirmPin" style="margin-bottom:12px;" />
+      <div class="row">
+        <button type="button" class="btn btn-ok" id="cpSaveBtn" style="flex:1;">Update PIN</button>
+        <button type="button" class="btn btn-sec" data-close="changePinModal">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Strike WhatsApp Modal -->
   <div class="modal-bg" id="waModal">
     <div class="modal">
       <div class="modal-head">
@@ -1051,7 +909,7 @@
     </div>
   </div>
 
-  <!-- Student History Modal -->
+  <!-- Incident History Modal -->
   <div class="modal-bg" id="historyModal">
     <div class="modal">
       <div class="modal-head">
@@ -1062,7 +920,7 @@
     </div>
   </div>
 
-  <!-- Add / Edit Student Modal -->
+  <!-- Add / Edit Student Modal (Admin) -->
   <div class="modal-bg" id="studentModal">
     <div class="modal">
       <div class="modal-head">
@@ -1071,36 +929,21 @@
       </div>
       <input type="hidden" id="stuOrigId" />
       <div class="grid-2" style="margin-bottom:10px;">
-        <div>
-          <label class="field-lbl" for="mStuId">Student ID *</label>
-          <input type="text" id="mStuId" placeholder="e.g. KV1024" />
-        </div>
+        <div><label class="field-lbl" for="mStuId">Student ID *</label><input type="text" id="mStuId" /></div>
         <div>
           <label class="field-lbl" for="mStuUid">Barcode UID</label>
           <div class="row" style="flex-wrap:nowrap;gap:4px;">
-            <input type="text" id="mStuUid" placeholder="e.g. 8400123456" />
+            <input type="text" id="mStuUid" />
             <button type="button" class="btn btn-sec btn-sm" id="clearUidBtn" title="Clear UID">✕</button>
           </div>
         </div>
       </div>
-      <div style="margin-bottom:10px;">
-        <label class="field-lbl" for="mStuName">Full Name *</label>
-        <input type="text" id="mStuName" placeholder="Student full name" />
-      </div>
+      <div style="margin-bottom:10px;"><label class="field-lbl" for="mStuName">Full Name *</label><input type="text" id="mStuName" /></div>
       <div class="grid-2" style="margin-bottom:10px;">
-        <div>
-          <label class="field-lbl" for="mStuClass">Class *</label>
-          <input type="text" id="mStuClass" placeholder="e.g. XII" />
-        </div>
-        <div>
-          <label class="field-lbl" for="mStuSec">Section</label>
-          <input type="text" id="mStuSec" placeholder="e.g. B" />
-        </div>
+        <div><label class="field-lbl" for="mStuClass">Class *</label><input type="text" id="mStuClass" /></div>
+        <div><label class="field-lbl" for="mStuSec">Section</label><input type="text" id="mStuSec" /></div>
       </div>
-      <div style="margin-bottom:14px;">
-        <label class="field-lbl" for="mStuPhone">Parent Phone / WhatsApp</label>
-        <input type="tel" id="mStuPhone" placeholder="10-digit mobile number" />
-      </div>
+      <div style="margin-bottom:14px;"><label class="field-lbl" for="mStuPhone">Parent Phone / WhatsApp</label><input type="tel" id="mStuPhone" /></div>
       <div class="row">
         <button type="button" class="btn btn-ok" id="saveStudentBtn" style="flex:1;">Save Student</button>
         <button type="button" class="btn btn-sec" data-close="studentModal">Cancel</button>
@@ -1108,14 +951,14 @@
     </div>
   </div>
 
-  <!-- Printable Dual QR + UID Barcode ID Card Modal -->
+  <!-- Dual QR + Barcode ID Card Modal (Admin) -->
   <div class="modal-bg" id="idCardModal">
     <div class="modal" style="max-width:380px;">
       <div class="modal-head no-print">
         <h3>Student Dual ID Card</h3>
         <button type="button" class="close-x" data-close="idCardModal">×</button>
       </div>
-      <div class="id-card-box" id="idCardPrintArea">
+      <div class="id-card-box">
         <div class="id-card-school" id="idcSchool"></div>
         <div class="id-card-sub">STUDENT IDENTITY CARD</div>
         <div class="id-qr-wrap" id="idcQr"></div>
@@ -1133,7 +976,7 @@
     </div>
   </div>
 
-  <!-- Teacher / School Name Modal -->
+  <!-- Generic Text Prompt Modal -->
   <div class="modal-bg" id="textPromptModal">
     <div class="modal" style="max-width:380px;">
       <div class="modal-head">
@@ -1155,7 +998,7 @@
     (function () {
       'use strict';
 
-      /* ================= CONSTANTS & STORAGE KEYS ================= */
+      /* ================= STORAGE KEYS ================= */
       const K = {
         API: 'dt_v2_api',
         SCHOOL: 'dt_v2_school',
@@ -1166,47 +1009,34 @@
         REASONS_SYNCED: 'dt_v2_reasons_synced',
         LAST_SYNC: 'dt_v2_last_sync',
         HELD_DRAFT: 'dt_v2_held_draft',
-        ADMIN_PIN: 'dt_v2_admin_pin',
-        DEMO_INIT: 'dt_v2_demo_loaded'
+        DEMO_INIT: 'dt_v2_demo_loaded',
+        SESS_TOKEN: 'dt_v3_admin_token',
+        SESS_EXP: 'dt_v3_admin_exp'
       };
 
       const DEFAULT_SCHOOL = 'PM SHRI Kendriya Vidyalaya Kannur';
       const DEFAULT_REASONS = [
-        'Late Arrival',
-        'Improper Uniform',
-        'Homework Incomplete',
-        'Classroom Disruption',
-        'Misbehavior / Disrespect',
-        'Mobile Phone / Gadget Use',
-        'Bunking / Absent from Class',
-        'Littering / Property Damage'
+        'Late Arrival', 'Improper Uniform', 'Homework Incomplete', 'Classroom Disruption',
+        'Misbehavior / Disrespect', 'Mobile Phone / Gadget Use', 'Bunking / Absent from Class', 'Littering / Property Damage'
       ];
-
       const DEMO_STUDENTS = [
         { id: 'KV1001', uid: '8400100001', name: 'Aarav Menon', className: 'XII', section: 'B', parentPhone: '9876500001' },
         { id: 'KV1002', uid: '8400100002', name: 'Ananya Nair', className: 'XII', section: 'B', parentPhone: '9876500002' },
         { id: 'KV1003', uid: '8400100003', name: 'Rohan Sharma', className: 'X', section: 'A', parentPhone: '9876500003' },
         { id: 'KV1004', uid: '8400100004', name: 'Diya Krishnan', className: 'X', section: 'A', parentPhone: '' },
-        { id: 'KV1005', uid: '8400100005', name: 'Karthik Raj', className: 'IX', section: 'C', parentPhone: '9876500005' },
-        { id: 'KV1006', uid: '8400100006', name: 'Meera Suresh', className: 'XI', section: 'A', parentPhone: '' },
-        { id: 'KV1007', uid: '8400100007', name: 'Siddharth P', className: 'IX', section: 'B', parentPhone: '9876500007' },
-        { id: 'KV1008', uid: '8400100008', name: 'Neha Varma', className: 'XI', section: 'B', parentPhone: '' }
+        { id: 'KV1005', uid: '8400100005', name: 'Karthik Raj', className: 'IX', section: 'C', parentPhone: '9876500005' }
       ];
-
       function makeDemoIncidents() {
-        const now = Date.now();
-        const hr = 3600000;
+        const now = Date.now(), hr = 3600000;
         return [
           { id: 'DEMO-1', timestamp: new Date(now - 96 * hr).toISOString(), studentId: 'KV1003', uid: '8400100003', studentName: 'Rohan Sharma', className: 'X', section: 'A', reason: 'Late Arrival', teacherName: 'Sample Teacher A' },
           { id: 'DEMO-2', timestamp: new Date(now - 48 * hr).toISOString(), studentId: 'KV1003', uid: '8400100003', studentName: 'Rohan Sharma', className: 'X', section: 'A', reason: 'Improper Uniform', teacherName: 'Sample Teacher B' },
           { id: 'DEMO-3', timestamp: new Date(now - 6 * hr).toISOString(), studentId: 'KV1003', uid: '8400100003', studentName: 'Rohan Sharma', className: 'X', section: 'A', reason: 'Late Arrival', teacherName: 'Sample Teacher A' },
-          { id: 'DEMO-4', timestamp: new Date(now - 72 * hr).toISOString(), studentId: 'KV1001', uid: '8400100001', studentName: 'Aarav Menon', className: 'XII', section: 'B', reason: 'Homework Incomplete', teacherName: 'Sample Teacher C' },
-          { id: 'DEMO-5', timestamp: new Date(now - 24 * hr).toISOString(), studentId: 'KV1001', uid: '8400100001', studentName: 'Aarav Menon', className: 'XII', section: 'B', reason: 'Mobile Phone / Gadget Use', teacherName: 'Sample Teacher B' },
-          { id: 'DEMO-6', timestamp: new Date(now - 20 * hr).toISOString(), studentId: 'KV1005', uid: '8400100005', studentName: 'Karthik Raj', className: 'IX', section: 'C', reason: 'Classroom Disruption', teacherName: 'Sample Teacher C' }
+          { id: 'DEMO-4', timestamp: new Date(now - 24 * hr).toISOString(), studentId: 'KV1001', uid: '8400100001', studentName: 'Aarav Menon', className: 'XII', section: 'B', reason: 'Homework Incomplete', teacherName: 'Sample Teacher C' }
         ];
       }
 
-      /* ================= APP STATE ================= */
+      /* ================= STATE ================= */
       const state = {
         apiUrl: '',
         schoolName: DEFAULT_SCHOOL,
@@ -1214,6 +1044,7 @@
         students: [],
         incidents: [],
         reasons: [],
+        archive: [],
         reasonsSynced: false,
         lastSync: '',
         heldDraft: null,
@@ -1225,43 +1056,51 @@
         scanning: false,
         cameras: [],
         camIdx: 0,
+        usingFacingMode: false,
+        facingMode: 'environment',
         torchOn: false,
         stuPage: 1,
         stuPerPage: 25,
-        adminUnlocked: false,
         adminBarClass: '',
         lastHiddenAt: 0,
         lastPingInfo: 'Not tested',
         syncBusy: false,
         waStudentId: '',
         pendingImportRows: [],
-        pendingImportHeaders: []
+        pendingImportHeaders: [],
+        adminToken: '',
+        adminExpiresAt: 0,
+        adminPinConfigured: null,
+        wantAdminPrompt: false
       };
 
-      /* ================= HELPERS ================= */
       const $ = (id) => document.getElementById(id);
       const esc = (s) => String(s == null ? '' : s)
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
       const norm = (s) => String(s == null ? '' : s).trim().toUpperCase();
       const stripZeros = (s) => norm(s).replace(/^0+/, '');
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const isAdminAuthenticated = () => Boolean(state.apiUrl && state.adminToken && state.adminExpiresAt > Date.now());
+      const canManageLocalOrAdmin = () => !state.apiUrl || isAdminAuthenticated();
 
       function genIncidentId() {
-        const rand = Array.from(crypto.getRandomValues(new Uint8Array(4)))
-          .map((b) => b.toString(16).padStart(2, '0')).join('');
+        let rand = '';
+        if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+          rand = Array.from(window.crypto.getRandomValues(new Uint8Array(4)))
+            .map((b) => b.toString(16).padStart(2, '0')).join('');
+        } else {
+          rand = Math.floor(Math.random() * 0xffffffff).toString(16).padStart(8, '0');
+        }
         return 'INC-' + Date.now() + '-' + rand;
       }
-
       function fmtDate(iso) {
         if (!iso) return '—';
         const d = new Date(iso);
-        if (isNaN(d.getTime())) return String(iso);
-        return d.toLocaleString('en-IN', {
-          day: '2-digit', month: 'short', year: 'numeric',
-          hour: '2-digit', minute: '2-digit'
+        return isNaN(d.getTime()) ? String(iso) : d.toLocaleString('en-IN', {
+          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
         });
       }
-
       function fmtPhoneWA(raw) {
         const digits = String(raw || '').replace(/\D/g, '');
         if (!digits) return '';
@@ -1269,51 +1108,35 @@
         if (digits.length === 11 && digits.startsWith('0')) return '91' + digits.slice(1);
         return digits;
       }
-
       function toast(msg, type = '') {
         const el = document.createElement('div');
         el.className = 'toast ' + type;
         el.textContent = msg;
         $('toastWrap').appendChild(el);
-        setTimeout(() => el.remove(), 3400);
+        setTimeout(() => el.remove(), 3500);
       }
-
       function beep(ok = true) {
         try {
           const ctx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
           osc.type = ok ? 'sine' : 'square';
           osc.frequency.value = ok ? 880 : 260;
           gain.gain.value = 0.08;
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start();
-          osc.stop(ctx.currentTime + (ok ? 0.12 : 0.25));
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(); osc.stop(ctx.currentTime + (ok ? 0.12 : 0.25));
         } catch (e) {}
         if (navigator.vibrate) navigator.vibrate(ok ? 60 : [80, 50, 80]);
       }
-
-      function readLS(key, fallback) {
-        try {
-          const raw = localStorage.getItem(key);
-          return raw == null ? fallback : JSON.parse(raw);
-        } catch (e) {
-          return fallback;
-        }
-      }
-      function writeLS(key, val) {
-        try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
-      }
+      function readLS(key, fb) { try { const r = localStorage.getItem(key); return r == null ? fb : JSON.parse(r); } catch (e) { return fb; } }
+      function writeLS(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
 
       function loadState() {
-        // Check ?api= onboarding param first
         const params = new URLSearchParams(window.location.search);
         const paramApi = params.get('api');
         if (paramApi && paramApi.startsWith('https://')) {
           localStorage.setItem(K.API, paramApi.trim());
         }
-
+        state.wantAdminPrompt = params.get('mode') === 'admin';
         state.apiUrl = (localStorage.getItem(K.API) || '').trim();
         state.schoolName = localStorage.getItem(K.SCHOOL) || DEFAULT_SCHOOL;
         state.teacherName = localStorage.getItem(K.TEACHER) || '';
@@ -1321,19 +1144,19 @@
         state.reasonsSynced = localStorage.getItem(K.REASONS_SYNCED) === '1';
         state.heldDraft = readLS(K.HELD_DRAFT, null);
 
-        const storedStudents = readLS(K.STUDENTS, null);
-        const storedIncidents = readLS(K.INCIDENTS, null);
-        const storedReasons = readLS(K.REASONS, null);
+        state.adminToken = sessionStorage.getItem(K.SESS_TOKEN) || '';
+        state.adminExpiresAt = Number(sessionStorage.getItem(K.SESS_EXP) || 0);
+        if (state.adminExpiresAt <= Date.now()) clearAdminSession(false);
 
-        if (Array.isArray(storedReasons) && storedReasons.length) {
-          state.reasons = storedReasons;
-        } else {
-          state.reasons = DEFAULT_REASONS.map((r, i) => ({ reason: r, active: true, sortOrder: i + 1 }));
-        }
+        const sStu = readLS(K.STUDENTS, null);
+        const sInc = readLS(K.INCIDENTS, null);
+        const sRsn = readLS(K.REASONS, null);
+        state.reasons = (Array.isArray(sRsn) && sRsn.length)
+          ? sRsn : DEFAULT_REASONS.map((r, i) => ({ reason: r, active: true, sortOrder: i + 1 }));
 
-        if (storedStudents !== null) {
-          state.students = storedStudents;
-          state.incidents = Array.isArray(storedIncidents) ? storedIncidents : [];
+        if (sStu !== null) {
+          state.students = sStu;
+          state.incidents = Array.isArray(sInc) ? sInc : [];
         } else if (!state.apiUrl && !localStorage.getItem(K.DEMO_INIT)) {
           state.students = DEMO_STUDENTS.slice();
           state.incidents = makeDemoIncidents();
@@ -1352,77 +1175,136 @@
         else localStorage.removeItem(K.HELD_DRAFT);
       }
 
-      /* ================= NETWORK, RETRY & BANNER ================= */
-      function setNetBanner(kind, text) {
-        const banner = $('netBanner');
-        if (!kind) {
-          banner.className = 'net-banner';
-          return;
+      function setAdminSession(token, expiresAt) {
+        state.adminToken = token;
+        state.adminExpiresAt = Number(expiresAt);
+        sessionStorage.setItem(K.SESS_TOKEN, token);
+        sessionStorage.setItem(K.SESS_EXP, String(expiresAt));
+        updateModeUI();
+      }
+
+      function clearAdminSession(notify = false) {
+        state.adminToken = '';
+        state.adminExpiresAt = 0;
+        sessionStorage.removeItem(K.SESS_TOKEN);
+        sessionStorage.removeItem(K.SESS_EXP);
+        updateModeUI();
+        if (notify) toast('Returned to restricted Teacher View.', 'warn');
+      }
+
+      function switchTab(name) {
+        if (state.apiUrl && !isAdminAuthenticated() && ['students', 'admin', 'cloud'].includes(name)) {
+          name = 'log';
         }
-        banner.className = 'net-banner show ' + kind;
+        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === name));
+        document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + name));
+        if (name !== 'log') stopScanner();
+        if (name === 'admin') renderAdminTab();
+        if (name === 'cloud') renderCloudTab();
+      }
+
+      function updateModeUI() {
+        const body = document.body;
+        if (!state.apiUrl) {
+          body.className = 'mode-setup';
+          $('setupBanner').classList.add('show');
+          $('adminSessionBanner').classList.remove('show');
+          $('schoolReadOnly').style.display = 'none';
+          $('schoolPillBtn').style.display = 'inline-flex';
+          $('defTabBtn').textContent = 'Defaulters & Logs';
+        } else if (isAdminAuthenticated()) {
+          body.className = 'mode-admin';
+          $('setupBanner').classList.remove('show');
+          $('adminSessionBanner').classList.add('show');
+          const minsLeft = Math.max(1, Math.round((state.adminExpiresAt - Date.now()) / 60000));
+          $('adminSessionText').innerHTML = '<strong>Admin Mode Active</strong> — Session expires in ~' + minsLeft + ' min. Deletes are saved in <code>Archive_Deleted</code>.';
+          $('schoolReadOnly').style.display = 'none';
+          $('schoolPillBtn').style.display = 'inline-flex';
+          $('defTabBtn').textContent = 'Defaulters & Logs';
+        } else {
+          body.className = 'mode-teacher';
+          $('setupBanner').classList.remove('show');
+          $('adminSessionBanner').classList.remove('show');
+          $('schoolReadOnly').style.display = 'inline-flex';
+          $('schoolPillBtn').style.display = 'none';
+          $('defTabBtn').textContent = 'Defaulters (View)';
+          const active = document.querySelector('.tab-panel.active');
+          if (active && ['tab-students', 'tab-admin', 'tab-cloud'].includes(active.id)) {
+            switchTab('log');
+          }
+        }
+        updateHeaderUI();
+      }
+
+      /* ================= NETWORK & RETRY ================= */
+      function setNetBanner(kind, text) {
+        const b = $('netBanner');
+        if (!kind) { b.className = 'net-banner'; return; }
+        b.className = 'net-banner show ' + kind;
         $('netBannerText').textContent = text;
       }
 
       function updateHeaderUI() {
-        $('schoolNameDisplay').textContent = state.schoolName;
+        $('schoolNameDisplayRO').textContent = state.schoolName;
+        $('schoolNameDisplayEdit').textContent = state.schoolName;
         $('teacherNameDisplay').textContent = state.teacherName || 'Set Teacher Name';
-        const dot = $('syncDot');
-        const txt = $('syncPillText');
+        const dot = $('syncDot'), txt = $('syncPillText');
         if (!state.apiUrl) {
-          dot.className = 'dot warn';
-          txt.textContent = 'Local Demo';
-          setNetBanner(navigator.onLine ? '' : 'offline', 'Offline — using local demo mode.');
+          dot.className = 'dot warn'; txt.textContent = 'Setup / Demo';
+          setNetBanner(navigator.onLine ? '' : 'offline', 'Offline — demo mode.');
         } else if (state.syncBusy) {
-          dot.className = 'dot ok pulse';
-          txt.textContent = 'Syncing...';
+          dot.className = 'dot ok pulse'; txt.textContent = 'Syncing...';
         } else if (!navigator.onLine) {
-          dot.className = 'dot bad';
-          txt.textContent = 'Offline';
-          setNetBanner('offline', 'Offline — student search uses cached list, but saving incidents needs internet.');
+          dot.className = 'dot bad'; txt.textContent = 'Offline';
+          setNetBanner('offline', 'Offline — search uses cached roster; saving incidents needs internet.');
         } else {
-          dot.className = 'dot ok';
-          txt.textContent = 'Cloud Synced';
+          dot.className = 'dot ok'; txt.textContent = 'Cloud Synced';
           setNetBanner('', '');
         }
         $('cacheCountLbl').textContent = state.students.length + ' cached';
         const rBadge = state.reasonsSynced ? 'Synced from Sheet' : 'Local defaults';
         const rCls = state.reasonsSynced ? 'badge b-ok' : 'badge b-gray';
-        $('reasonsSourceBadge').textContent = rBadge;
-        $('reasonsSourceBadge').className = rCls;
-        $('adminReasonsBadge').textContent = rBadge;
-        $('adminReasonsBadge').className = rCls;
+        $('reasonsSourceBadge').textContent = rBadge; $('reasonsSourceBadge').className = rCls;
+        $('adminReasonsBadge').textContent = rBadge; $('adminReasonsBadge').className = rCls;
       }
 
       async function fetchWithRetry(url, options, label) {
         const maxAttempts = 3;
         const timeoutMs = (options && options.method === 'POST') ? 15000 : 12000;
         let lastErr = null;
-
         for (let attempt = 1; attempt <= maxAttempts; attempt++) {
           if (!navigator.onLine) {
             setNetBanner('offline', 'No internet connection. ' + label + ' paused.');
-            throw new Error('Device is offline.');
+            const offErr = new Error('Device is offline.');
+            offErr.noRetry = true;
+            throw offErr;
           }
           const ctrl = new AbortController();
           const timer = setTimeout(() => ctrl.abort(), timeoutMs);
           try {
             const res = await fetch(url, Object.assign({}, options, { signal: ctrl.signal, redirect: 'follow' }));
             clearTimeout(timer);
-            if (res.status >= 500) {
-              throw new Error('Server HTTP ' + res.status);
-            }
+            if (res.status >= 500) throw new Error('Server HTTP ' + res.status);
             const text = await res.text();
             let json;
             try { json = JSON.parse(text); }
-            catch (parseErr) { throw new Error('Invalid JSON response from Apps Script. Check deployment permissions (Anyone).'); }
+            catch (e) { throw new Error('Invalid JSON from Apps Script. Check "Who has access: Anyone".'); }
             if (json && json.status === 'busy' && json.retryable && attempt < maxAttempts) {
               setNetBanner('weak', 'Server busy — retrying (' + (attempt + 1) + '/' + maxAttempts + ')...');
               await sleep(600 * Math.pow(2, attempt - 1) + Math.random() * 400);
               continue;
             }
+            if (json && json.status === 'auth_required') {
+              clearAdminSession(false);
+              openAdminAuthModal(json.message || 'Admin session expired or unauthorized. Please sign in again.');
+              const authErr = new Error(json.message || 'Admin sign-in required.');
+              authErr.noRetry = true;
+              throw authErr;
+            }
             return json;
           } catch (err) {
             clearTimeout(timer);
+            if (err && err.noRetry) throw err;
             lastErr = err.name === 'AbortError' ? new Error('Request timed out') : err;
             if (attempt < maxAttempts) {
               setNetBanner('weak', 'Weak signal — retrying ' + label + ' (' + (attempt + 1) + '/' + maxAttempts + ')...');
@@ -1434,8 +1316,6 @@
         throw lastErr || new Error('Network request failed.');
       }
 
-      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
       async function cloudGet(params = {}) {
         const u = new URL(state.apiUrl);
         Object.keys(params).forEach((k) => u.searchParams.set(k, params[k]));
@@ -1444,60 +1324,51 @@
       }
 
       async function cloudPost(payload, label = 'save') {
+        const body = Object.assign({}, payload);
+        if (state.adminToken && !body.adminToken) body.adminToken = state.adminToken;
         return fetchWithRetry(state.apiUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(body)
         }, label);
       }
 
       async function syncFromCloud(silent = false) {
-        if (!state.apiUrl) {
-          if (!silent) toast('No Google Sheet URL configured (Local Demo mode).', 'warn');
-          return;
-        }
-        state.syncBusy = true;
-        updateHeaderUI();
+        if (!state.apiUrl) { if (!silent) toast('Paste your Google Sheet URL in Cloud Sync first.', 'warn'); return false; }
+        state.syncBusy = true; updateHeaderUI();
         try {
           const data = await cloudGet();
           if (data.status !== 'ok') throw new Error(data.message || 'Sync error');
           state.students = Array.isArray(data.students) ? data.students : [];
           state.incidents = Array.isArray(data.incidents) ? data.incidents : [];
+          if (typeof data.adminPinConfigured === 'boolean') state.adminPinConfigured = data.adminPinConfigured;
           if (Array.isArray(data.reasons) && data.reasons.length) {
-            state.reasons = data.reasons;
-            state.reasonsSynced = true;
+            state.reasons = data.reasons; state.reasonsSynced = true;
           }
           state.lastSync = new Date().toISOString();
           persistData();
           refreshAllViews();
           if (!silent) toast('Synced ' + state.students.length + ' students & ' + state.incidents.length + ' incidents.', 'ok');
+          return true;
         } catch (err) {
           if (!silent) toast('Sync failed: ' + err.message, 'bad');
+          return false;
         } finally {
-          state.syncBusy = false;
-          updateHeaderUI();
-          renderCloudTab();
+          state.syncBusy = false; updateHeaderUI(); renderCloudTab();
         }
       }
 
       async function syncReasonsOnly() {
-        if (!state.apiUrl) {
-          toast('Connect Google Sheet first.', 'warn');
-          return;
-        }
+        if (!state.apiUrl) { toast('Connect Google Sheet first.', 'warn'); return; }
         try {
           const data = await cloudGet({ action: 'getReasons' });
           if (data.status !== 'ok') throw new Error(data.message || 'Failed');
           state.reasons = Array.isArray(data.reasons) ? data.reasons : state.reasons;
           state.reasonsSynced = true;
           persistData();
-          renderReasonChips();
-          renderReasonManager();
-          updateHeaderUI();
-          toast('Reason chips synced from Google Sheet.', 'ok');
-        } catch (err) {
-          toast('Reason sync failed: ' + err.message, 'bad');
-        }
+          renderReasonChips(); renderReasonManager(); updateHeaderUI();
+          toast('Reason chips refreshed.', 'ok');
+        } catch (err) { toast('Reason sync failed: ' + err.message, 'bad'); }
       }
 
       async function pingCloud() {
@@ -1505,14 +1376,13 @@
         if (!raw) { toast('Paste Web App /exec URL first.', 'warn'); return; }
         const t0 = performance.now();
         try {
-          const u = new URL(raw);
-          u.searchParams.set('action', 'ping');
-          u.searchParams.set('_t', String(Date.now()));
+          const u = new URL(raw); u.searchParams.set('action', 'ping'); u.searchParams.set('_t', String(Date.now()));
           const data = await fetchWithRetry(u.toString(), { method: 'GET', cache: 'no-store' }, 'ping');
           const ms = Math.round(performance.now() - t0);
           if (data.status !== 'ok') throw new Error(data.message || 'Ping error');
-          state.lastPingInfo = 'OK (v' + (data.version || '?') + ', ' + ms + ' ms)';
-          toast('Connected! Server v' + (data.version || '?') + ' responded in ' + ms + ' ms.', 'ok');
+          state.adminPinConfigured = Boolean(data.adminPinConfigured);
+          state.lastPingInfo = 'OK (v' + (data.version || '?') + ', ' + ms + ' ms, PIN: ' + (state.adminPinConfigured ? 'Set' : 'Not set') + ')';
+          toast('Connected! Server v' + (data.version || '?') + ' (' + ms + ' ms).', 'ok');
           renderCloudTab();
         } catch (err) {
           state.lastPingInfo = 'Failed: ' + err.message;
@@ -1521,15 +1391,122 @@
         }
       }
 
+      /* ================= ADMIN AUTH MODAL ================= */
+      async function openAdminAuthModal(notice = '') {
+        if (!state.apiUrl) {
+          switchTab('cloud');
+          toast('Connect your Google Sheet Web App URL first to set up Admin PIN.', 'warn');
+          return;
+        }
+        if (state.adminPinConfigured === null && navigator.onLine) {
+          try {
+            const d = await cloudGet({ action: 'ping' });
+            if (d.status === 'ok') state.adminPinConfigured = Boolean(d.adminPinConfigured);
+          } catch (e) {}
+        }
+        const isSetup = state.adminPinConfigured === false;
+        $('aaTitle').textContent = isSetup ? '🛠 Set First-Time Admin PIN' : '🔒 Admin Sign In';
+        $('aaDesc').textContent = notice || (isSetup
+          ? 'No Admin PIN is set yet on your Google Sheet. Choose a 4–12 character PIN to lock roster edits, imports, deletes, and analytics.'
+          : 'Enter your school Admin PIN to unlock Student Database, Principal Analytics, Deletes & Cloud Settings.');
+        $('aaConfirmWrap').style.display = isSetup ? 'block' : 'none';
+        $('aaSubmitBtn').textContent = isSetup ? 'Create Admin PIN & Unlock' : 'Sign In';
+        $('aaPinInput').value = '';
+        $('aaPinConfirm').value = '';
+        $('aaErrorMsg').textContent = '';
+        $('adminAuthModal').classList.add('open');
+        setTimeout(() => $('aaPinInput').focus(), 60);
+      }
+
+      async function submitAdminAuth() {
+        const pin = $('aaPinInput').value.trim();
+        const isSetup = state.adminPinConfigured === false;
+        $('aaErrorMsg').textContent = '';
+        if (pin.length < 4 || pin.length > 12) {
+          $('aaErrorMsg').textContent = 'PIN must be 4 to 12 characters.';
+          return;
+        }
+        if (isSetup && pin !== $('aaPinConfirm').value.trim()) {
+          $('aaErrorMsg').textContent = 'PINs do not match.';
+          return;
+        }
+        $('aaSubmitBtn').disabled = true;
+        try {
+          const action = isSetup ? 'setupAdminPin' : 'adminLogin';
+          const res = await cloudPost({ action, pin }, 'admin sign-in');
+          if (res.status === 'setup_needed') {
+            state.adminPinConfigured = false;
+            openAdminAuthModal('No Admin PIN set yet. Create one now.');
+            return;
+          }
+          if (res.status !== 'ok') {
+            $('aaErrorMsg').textContent = res.message || 'Sign-in failed.';
+            return;
+          }
+          state.adminPinConfigured = true;
+          setAdminSession(res.token, res.expiresAt);
+          closeModal('adminAuthModal');
+          refreshAllViews();
+          toast(isSetup ? 'Admin PIN created & unlocked!' : 'Admin Mode unlocked.', 'ok');
+          if (state.wantAdminPrompt) switchTab('admin');
+        } catch (err) {
+          $('aaErrorMsg').textContent = err.message;
+        } finally {
+          $('aaSubmitBtn').disabled = false;
+        }
+      }
+
+      async function logoutAdmin() {
+        const tok = state.adminToken;
+        clearAdminSession(true);
+        if (state.apiUrl && tok && navigator.onLine) {
+          try {
+            await fetch(state.apiUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: 'adminLogout', adminToken: tok })
+            });
+          } catch (e) {}
+        }
+        refreshAllViews();
+      }
+
+      async function verifySavedAdminSession() {
+        if (!state.apiUrl || !state.adminToken) return;
+        try {
+          const res = await fetch(state.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'verifyAdmin', adminToken: state.adminToken })
+          });
+          const data = await res.json();
+          if (typeof data.adminPinConfigured === 'boolean') state.adminPinConfigured = data.adminPinConfigured;
+          if (!data.valid) clearAdminSession(false);
+        } catch (e) {}
+        updateModeUI();
+      }
+
+      async function submitChangePin() {
+        const p1 = $('cpNewPin').value.trim();
+        const p2 = $('cpConfirmPin').value.trim();
+        if (p1.length < 4 || p1.length > 12) { toast('PIN must be 4–12 characters.', 'warn'); return; }
+        if (p1 !== p2) { toast('PINs do not match.', 'warn'); return; }
+        try {
+          const res = await cloudPost({ action: 'changeAdminPin', newPin: p1 }, 'change PIN');
+          if (res.status !== 'ok') throw new Error(res.message || 'Failed');
+          closeModal('changePinModal');
+          $('cpNewPin').value = ''; $('cpConfirmPin').value = '';
+          toast('Admin PIN updated!', 'ok');
+        } catch (err) { toast('Could not change PIN: ' + err.message, 'bad'); }
+      }
+
       /* ================= STUDENT / STRIKE HELPERS ================= */
       function getStudentIncidents(studentId, uid = '') {
-        const sKey = norm(studentId);
-        const uKey = norm(uid);
+        const sKey = norm(studentId), uKey = norm(uid);
         return state.incidents
           .filter((i) => (sKey && norm(i.studentId) === sKey) || (!sKey && uKey && norm(i.uid) === uKey))
           .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
       }
-
       function findStudentById(id) {
         const k = norm(id);
         return state.students.find((s) => norm(s.id) === k) || null;
@@ -1537,10 +1514,7 @@
 
       function parseScannedCode(raw) {
         const text = String(raw || '').trim();
-        let candidateId = '';
-        let candidateUid = '';
-
-        // 1. JSON
+        let candidateId = '', candidateUid = '';
         if (text.startsWith('{') && text.endsWith('}')) {
           try {
             const obj = JSON.parse(text);
@@ -1548,7 +1522,6 @@
             candidateUid = String(obj.uid || obj.UID || obj.barcode || obj.cardId || '').trim();
           } catch (e) {}
         }
-        // 2. URL query params
         if (!candidateId && !candidateUid && /^https?:\/\//i.test(text)) {
           try {
             const u = new URL(text);
@@ -1556,7 +1529,6 @@
             candidateUid = (u.searchParams.get('uid') || u.searchParams.get('barcode') || '').trim();
           } catch (e) {}
         }
-        // 3. Key-value or pipe-delimited
         if (!candidateId && !candidateUid && text.includes('|')) {
           const parts = text.split('|').map((p) => p.trim()).filter(Boolean);
           parts.forEach((p) => {
@@ -1571,34 +1543,20 @@
             else if (parts.length >= 5) candidateUid = parts[4];
           }
         }
-        // 4. Raw fallback
-        if (!candidateId && !candidateUid) {
-          candidateId = text;
-          candidateUid = text;
-        }
+        if (!candidateId && !candidateUid) { candidateId = text; candidateUid = text; }
         return { raw: text, candidateId, candidateUid };
       }
 
       function matchStudentFromScan(parsed) {
-        const cId = norm(parsed.candidateId);
-        const cUid = norm(parsed.candidateUid);
-        const cRaw = norm(parsed.raw);
-
-        // Exact UID or ID match
+        const cId = norm(parsed.candidateId), cUid = norm(parsed.candidateUid), cRaw = norm(parsed.raw);
         let hit = state.students.find((s) =>
-          (cUid && s.uid && norm(s.uid) === cUid) ||
-          (cId && s.id && norm(s.id) === cId) ||
-          (cRaw && s.uid && norm(s.uid) === cRaw) ||
-          (cRaw && s.id && norm(s.id) === cRaw)
+          (cUid && s.uid && norm(s.uid) === cUid) || (cId && s.id && norm(s.id) === cId) ||
+          (cRaw && s.uid && norm(s.uid) === cRaw) || (cRaw && s.id && norm(s.id) === cRaw)
         );
         if (hit) return hit;
-
-        // Stripped leading zeros fallback (only if unambiguous)
         const sUid = stripZeros(parsed.candidateUid || parsed.raw);
         if (sUid) {
-          const hits = state.students.filter((s) =>
-            (s.uid && stripZeros(s.uid) === sUid) || (s.id && stripZeros(s.id) === sUid)
-          );
+          const hits = state.students.filter((s) => (s.uid && stripZeros(s.uid) === sUid) || (s.id && stripZeros(s.id) === sUid));
           if (hits.length === 1) return hits[0];
         }
         return null;
@@ -1607,75 +1565,84 @@
       function handleScanSuccess(raw) {
         const parsed = parseScannedCode(raw);
         const student = matchStudentFromScan(parsed);
-        const readerEl = $('reader');
-
+        const el = $('reader');
         if (student) {
-          beep(true);
-          readerEl.classList.add('flash-ok');
-          setTimeout(() => readerEl.classList.remove('flash-ok'), 450);
+          beep(true); el.classList.add('flash-ok'); setTimeout(() => el.classList.remove('flash-ok'), 450);
           $('unmatchedWrap').style.display = 'none';
+          state.unmatchedScan = null;
           selectStudent(student.id);
           toast('Loaded: ' + student.name + ' (' + student.className + (student.section ? '-' + student.section : '') + ')', 'ok');
           stopScanner();
         } else {
-          beep(false);
-          readerEl.classList.add('flash-bad');
-          setTimeout(() => readerEl.classList.remove('flash-bad'), 450);
-          state.unmatchedScan = parsed;
-          renderUnmatchedCard();
+          beep(false); el.classList.add('flash-bad'); setTimeout(() => el.classList.remove('flash-bad'), 450);
+          state.unmatchedScan = parsed; renderUnmatchedCard();
           toast('No matching student found for: ' + parsed.raw, 'warn');
           stopScanner();
         }
       }
 
-      /* ================= CAMERA SCANNER ================= */
+      /* ================= SCANNER ================= */
       function getFormatsForMode() {
         const F = window.Html5QrcodeSupportedFormats;
         if (!F) return undefined;
         if (state.scanMode === 'qr') return [F.QR_CODE];
-        if (state.scanMode === 'barcode') {
-          return [F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODABAR];
-        }
+        if (state.scanMode === 'barcode') return [F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODABAR];
         return [F.QR_CODE, F.CODE_128, F.CODE_39, F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.ITF, F.CODABAR];
       }
 
       async function startScanner() {
-        if (!window.Html5Qrcode) {
-          toast('Scanner library still loading or offline. Try again in a moment.', 'bad');
-          return;
-        }
+        if (!window.Html5Qrcode) { toast('Scanner library loading. Retry shortly.', 'bad'); return; }
         await stopScanner();
         try {
-          if (!state.cameras.length) {
-            state.cameras = await Html5Qrcode.getCameras();
-            const backIdx = state.cameras.findIndex((c) => /back|rear|environment/i.test(c.label));
-            if (backIdx >= 0) state.camIdx = backIdx;
-          }
-          if (!state.cameras.length) {
-            toast('No camera found on this device.', 'bad');
-            return;
-          }
-          const camId = state.cameras[state.camIdx % state.cameras.length].id;
           $('reader').innerHTML = '';
           state.scanner = new Html5Qrcode('reader', { formatsToSupport: getFormatsForMode(), verbose: false });
-
           const qrboxFn = (vw, vh) => {
             if (state.scanMode === 'barcode') return { width: Math.floor(vw * 0.88), height: Math.max(90, Math.floor(vh * 0.34)) };
-            if (state.scanMode === 'qr') {
-              const s = Math.floor(Math.min(vw, vh) * 0.65);
-              return { width: s, height: s };
-            }
+            if (state.scanMode === 'qr') { const s = Math.floor(Math.min(vw, vh) * 0.65); return { width: s, height: s }; }
             return { width: Math.floor(vw * 0.85), height: Math.floor(vh * 0.56) };
           };
 
-          await state.scanner.start(camId, { fps: 12, qrbox: qrboxFn }, handleScanSuccess, () => {});
+          let cameraConfig = { facingMode: state.facingMode };
+          if (!state.cameras.length) {
+            try {
+              const found = await Html5Qrcode.getCameras();
+              if (Array.isArray(found) && found.length) {
+                state.cameras = found;
+                const backIdx = found.findIndex((c) => /back|rear|environment/i.test(c.label));
+                if (backIdx >= 0) {
+                  state.camIdx = backIdx;
+                  state.usingFacingMode = false;
+                  cameraConfig = found[backIdx].id;
+                } else {
+                  state.usingFacingMode = true;
+                  cameraConfig = { facingMode: state.facingMode };
+                }
+              }
+            } catch (e) {
+              state.usingFacingMode = true;
+            }
+          } else if (!state.usingFacingMode) {
+            cameraConfig = state.cameras[state.camIdx % state.cameras.length].id;
+          }
+
+          await state.scanner.start(cameraConfig, { fps: 12, qrbox: qrboxFn }, handleScanSuccess, () => {});
           state.scanning = true;
-          $('startCamBtn').style.display = 'none';
-          $('stopCamBtn').style.display = '';
-          if (state.cameras.length > 1) $('switchCamBtn').style.display = '';
-          setupCameraCapabilities();
+          $('startCamBtn').style.display = 'none'; $('stopCamBtn').style.display = '';
+          $('switchCamBtn').style.display = (state.cameras.length > 1 || state.usingFacingMode) ? '' : 'none';
+          setTimeout(() => {
+            try {
+              const caps = state.scanner.getRunningTrackCameraCapabilities();
+              if (caps && caps.torchFeature && caps.torchFeature().isSupported()) $('torchBtn').style.display = '';
+              if (caps && caps.zoomFeature && caps.zoomFeature().isSupported()) {
+                const zf = caps.zoomFeature(), sl = $('zoomSlider');
+                sl.min = zf.min() || 1; sl.max = Math.min(4, zf.max() || 3); sl.step = zf.step() || 0.1; sl.value = zf.value() || 1;
+                $('zoomVal').textContent = Number(sl.value).toFixed(1) + '×';
+                $('zoomWrap').classList.add('show');
+              }
+            } catch (e) {}
+          }, 500);
         } catch (err) {
-          toast('Camera error: ' + err.message + '. Ensure HTTPS and camera permission.', 'bad');
+          toast('Camera error: ' + err.message, 'bad');
           $('reader').innerHTML = '<div style="padding:20px;">Unable to start camera.<br/><span style="font-size:12px;">Use HTTPS, allow camera permission, or tap Scan Photo.</span></div>';
         }
       }
@@ -1685,46 +1652,21 @@
           try { await state.scanner.stop(); } catch (e) {}
           try { state.scanner.clear(); } catch (e) {}
         }
-        state.scanning = false;
-        state.torchOn = false;
-        $('startCamBtn').style.display = '';
-        $('stopCamBtn').style.display = 'none';
-        $('torchBtn').style.display = 'none';
+        state.scanning = false; state.torchOn = false;
+        $('startCamBtn').style.display = ''; $('stopCamBtn').style.display = 'none';
+        $('torchBtn').style.display = 'none'; $('torchBtn').textContent = 'Torch';
         $('zoomWrap').classList.remove('show');
         $('reader').innerHTML = '<div style="padding:20px;">Camera stopped.<br/><span style="font-size:12px;">Tap Start Camera below or scan a photo.</span></div>';
-      }
-
-      function setupCameraCapabilities() {
-        setTimeout(() => {
-          try {
-            const caps = state.scanner.getRunningTrackCameraCapabilities();
-            if (caps && caps.torchFeature && caps.torchFeature().isSupported()) {
-              $('torchBtn').style.display = '';
-            }
-            if (caps && caps.zoomFeature && caps.zoomFeature().isSupported()) {
-              const zf = caps.zoomFeature();
-              const sl = $('zoomSlider');
-              sl.min = zf.min() || 1;
-              sl.max = Math.min(4, zf.max() || 3);
-              sl.step = zf.step() || 0.1;
-              sl.value = zf.value() || 1;
-              $('zoomVal').textContent = Number(sl.value).toFixed(1) + '×';
-              $('zoomWrap').classList.add('show');
-            }
-          } catch (e) {}
-        }, 500);
       }
 
       async function scanPhotoFile(file) {
         if (!file || !window.Html5Qrcode) return;
         await stopScanner();
         const tmp = new Html5Qrcode('reader', { formatsToSupport: getFormatsForMode(), verbose: false });
-        try {
-          const res = await tmp.scanFile(file, true);
-          handleScanSuccess(res);
-        } catch (err) {
-          toast('No QR code or barcode detected in that image. Try cropping closer.', 'warn');
-          $('reader').innerHTML = '<div style="padding:20px;">No code found in photo.<br/><span style="font-size:12px;">Try a sharper, well-lit close-up.</span></div>';
+        try { handleScanSuccess(await tmp.scanFile(file, true)); }
+        catch (err) {
+          toast('No QR code or barcode detected in that photo.', 'warn');
+          $('reader').innerHTML = '<div style="padding:20px;">No code found.<br/><span style="font-size:12px;">Try a sharper, closer image.</span></div>';
         }
       }
 
@@ -1733,133 +1675,87 @@
         if (!state.unmatchedScan) { $('unmatchedWrap').style.display = 'none'; return; }
         $('unmatchedWrap').style.display = 'block';
         $('unmatchedInfo').innerHTML = 'Scanned code: <code>' + esc(state.unmatchedScan.raw) + '</code> — not found in roster.';
-        $('unmatchedSearch').value = '';
-        $('unmatchedResults').style.display = 'none';
+        $('unmatchedSearch').value = ''; $('unmatchedResults').style.display = 'none';
       }
-
       function renderUnmatchedMatches() {
-        const q = norm($('unmatchedSearch').value);
-        const box = $('unmatchedResults');
+        const q = norm($('unmatchedSearch').value), box = $('unmatchedResults');
         if (!q) { box.style.display = 'none'; return; }
-        const matches = state.students.filter((s) =>
-          norm(s.name + ' ' + s.id + ' ' + s.className + ' ' + s.section).includes(q)
-        ).slice(0, 8);
-        if (!matches.length) {
-          box.innerHTML = '<div class="search-item muted">No matching student</div>';
-          box.style.display = 'block';
-          return;
-        }
-        box.innerHTML = matches.map((s) =>
-          '<div class="search-item" data-link-sid="' + esc(s.id) + '">' +
-            '<div><strong>' + esc(s.name) + '</strong><div class="muted">' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') + ' · ID: ' + esc(s.id) + '</div></div>' +
-            '<span class="btn btn-sm">Link UID</span>' +
-          '</div>'
-        ).join('');
+        const matches = state.students.filter((s) => norm(s.name + ' ' + s.id + ' ' + s.className + ' ' + s.section).includes(q)).slice(0, 8);
+        if (!matches.length) { box.innerHTML = '<div class="search-item muted">No matching student</div>'; box.style.display = 'block'; return; }
+        box.innerHTML = matches.map((s) => {
+          const locked = Boolean(s.uid && !canManageLocalOrAdmin());
+          return '<div class="search-item"' + (locked ? '' : ' data-link-sid="' + esc(s.id) + '"') + '>' +
+            '<div><strong>' + esc(s.name) + '</strong><div class="muted">' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') + ' · ID: ' + esc(s.id) + (s.uid ? ' · UID: ' + esc(s.uid) : '') + '</div></div>' +
+            (locked ? '<span class="badge b-gray">UID Locked</span>' : '<span class="btn btn-sm">' + (s.uid ? 'Overwrite UID' : 'Link UID') + '</span>') +
+          '</div>';
+        }).join('');
         box.style.display = 'block';
       }
-
       async function linkUidToStudent(studentId) {
         if (!state.unmatchedScan) return;
         const uid = (state.unmatchedScan.candidateUid || state.unmatchedScan.raw).trim();
         const st = findStudentById(studentId);
         if (!st) return;
-
         if (state.apiUrl) {
           try {
             const res = await cloudPost({ action: 'linkUid', studentId: st.id, uid }, 'link UID');
             if (res.status !== 'ok') throw new Error(res.message || 'Could not link UID');
-          } catch (err) {
-            toast('Link failed: ' + err.message, 'bad');
-            return;
-          }
+          } catch (err) { toast('Link failed: ' + err.message, 'bad'); return; }
         }
-        st.uid = uid;
-        persistData();
-        $('unmatchedWrap').style.display = 'none';
-        state.unmatchedScan = null;
-        selectStudent(st.id);
-        renderStudentsTab();
+        st.uid = uid; persistData();
+        $('unmatchedWrap').style.display = 'none'; state.unmatchedScan = null;
+        selectStudent(st.id); renderStudentsTab();
         toast('UID ' + uid + ' linked to ' + st.name + '!', 'ok');
       }
 
       /* ================= LOG INCIDENT & HELD DRAFT ================= */
       function renderManualSearch() {
-        const q = norm($('manualSearchInput').value);
-        const cls = norm($('manualClassFilter').value);
-        const box = $('manualSearchResults');
+        const q = norm($('manualSearchInput').value), cls = norm($('manualClassFilter').value), box = $('manualSearchResults');
         if (!q && !cls) { box.style.display = 'none'; return; }
-
         const hits = state.students.filter((s) => {
           if (cls && norm(s.className) !== cls) return false;
           if (!q) return true;
-          const hay = norm(s.name + ' ' + s.id + ' ' + s.uid + ' ' + s.className + ' ' + s.section + ' ' + s.className + '-' + s.section);
-          return hay.includes(q);
+          return norm(s.name + ' ' + s.id + ' ' + s.uid + ' ' + s.className + ' ' + s.section + ' ' + s.className + '-' + s.section).includes(q);
         }).slice(0, 15);
-
-        if (!hits.length) {
-          box.innerHTML = '<div class="search-item muted">No student matches.</div>';
-          box.style.display = 'block';
-          return;
-        }
+        if (!hits.length) { box.innerHTML = '<div class="search-item muted">No student matches.</div>'; box.style.display = 'block'; return; }
         box.innerHTML = hits.map((s) => {
           const strikes = getStudentIncidents(s.id, s.uid).length;
           const bCls = strikes >= 3 ? 'b-bad' : strikes === 2 ? 'b-warn' : strikes === 1 ? 'b-blue' : 'b-gray';
           return '<div class="search-item" data-pick-sid="' + esc(s.id) + '">' +
-            '<div><strong>' + esc(s.name) + '</strong>' +
-            '<div class="muted">Class ' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') +
-            ' · ID: ' + esc(s.id) + (s.uid ? ' · UID: ' + esc(s.uid) : '') + '</div></div>' +
-            '<span class="badge ' + bCls + '">' + strikes + ' strike' + (strikes === 1 ? '' : 's') + '</span>' +
-          '</div>';
+            '<div><strong>' + esc(s.name) + '</strong><div class="muted">Class ' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') + ' · ID: ' + esc(s.id) + (s.uid ? ' · UID: ' + esc(s.uid) : '') + '</div></div>' +
+            '<span class="badge ' + bCls + '">' + strikes + ' strike' + (strikes === 1 ? '' : 's') + '</span></div>';
         }).join('');
         box.style.display = 'block';
       }
 
       function selectStudent(id) {
-        const st = findStudentById(id);
-        if (!st) return;
-        state.selectedStudent = st;
-        state.activeDraftId = genIncidentId();
+        const st = findStudentById(id); if (!st) return;
+        state.selectedStudent = st; state.activeDraftId = genIncidentId();
         $('manualSearchResults').style.display = 'none';
         renderSelectedStudent();
       }
-
       function clearSelectedStudent() {
-        state.selectedStudent = null;
-        state.activeDraftId = '';
-        $('reasonInput').value = '';
-        $('quickPhoneInput').value = '';
-        $('logStatusMsg').textContent = '';
+        state.selectedStudent = null; state.activeDraftId = '';
+        $('reasonInput').value = ''; $('quickPhoneInput').value = ''; $('logStatusMsg').textContent = '';
         document.querySelectorAll('#reasonChipsWrap .chip').forEach((c) => c.classList.remove('selected'));
         renderSelectedStudent();
       }
-
       function renderSelectedStudent() {
         const st = state.selectedStudent;
         if (!st) {
-          $('noStudentHint').style.display = 'block';
-          $('loadedStudentCard').style.display = 'none';
-          $('quickPhoneWrap').style.display = 'none';
-          $('logIncidentBtn').disabled = true;
-          return;
+          $('noStudentHint').style.display = 'block'; $('loadedStudentCard').style.display = 'none';
+          $('quickPhoneWrap').style.display = 'none'; $('logIncidentBtn').disabled = true; return;
         }
         const strikes = getStudentIncidents(st.id, st.uid).length;
         const bCls = strikes >= 3 ? 'b-bad' : strikes === 2 ? 'b-warn' : 'b-blue';
-        $('noStudentHint').style.display = 'none';
-        $('loadedStudentCard').style.display = 'block';
+        $('noStudentHint').style.display = 'none'; $('loadedStudentCard').style.display = 'block';
         $('loadedStudentCard').innerHTML =
-          '<div class="row" style="justify-content:space-between;">' +
-            '<div>' +
-              '<div style="font-size:16px;font-weight:800;">' + esc(st.name) + '</div>' +
-              '<div class="muted">Class ' + esc(st.className) + (st.section ? ' - ' + esc(st.section) : '') +
-              ' · ID: <strong>' + esc(st.id) + '</strong>' +
-              (st.uid ? ' · UID: <strong>' + esc(st.uid) + '</strong>' : '') + '</div>' +
-            '</div>' +
-            '<span class="badge ' + bCls + '">' + strikes + ' current strike' + (strikes === 1 ? '' : 's') + '</span>' +
-          '</div>' +
-          (st.parentPhone
-            ? '<div class="muted" style="margin-top:4px;">Parent WhatsApp: ' + esc(st.parentPhone) + '</div>'
+          '<div class="row" style="justify-content:space-between;"><div>' +
+            '<div style="font-size:16px;font-weight:800;">' + esc(st.name) + '</div>' +
+            '<div class="muted">Class ' + esc(st.className) + (st.section ? ' - ' + esc(st.section) : '') + ' · ID: <strong>' + esc(st.id) + '</strong>' + (st.uid ? ' · UID: <strong>' + esc(st.uid) + '</strong>' : '') + '</div>' +
+          '</div><span class="badge ' + bCls + '">' + strikes + ' current strike' + (strikes === 1 ? '' : 's') + '</span></div>' +
+          (st.parentPhone ? '<div class="muted" style="margin-top:4px;">Parent WhatsApp: ' + esc(st.parentPhone) + '</div>'
             : '<div class="muted" style="margin-top:4px;color:#b45309;">No parent phone saved yet.</div>');
-
         $('quickPhoneWrap').style.display = st.parentPhone ? 'none' : 'block';
         $('logIncidentBtn').disabled = false;
       }
@@ -1867,240 +1763,167 @@
       function renderReasonChips() {
         const active = state.reasons.filter((r) => r.active !== false);
         const curVal = norm($('reasonInput').value);
-        $('reasonChipsWrap').innerHTML = active.map((r) => {
-          const sel = norm(r.reason) === curVal ? ' selected' : '';
-          return '<button type="button" class="chip' + sel + '" data-chip="' + esc(r.reason) + '">' + esc(r.reason) + '</button>';
-        }).join('') || '<span class="muted">No active chips. Type a custom reason below.</span>';
+        $('reasonChipsWrap').innerHTML = active.map((r) =>
+          '<button type="button" class="chip' + (norm(r.reason) === curVal ? ' selected' : '') + '" data-chip="' + esc(r.reason) + '">' + esc(r.reason) + '</button>'
+        ).join('') || '<span class="muted">No active chips. Type a custom reason below.</span>';
       }
 
       function renderHeldDraftCard() {
         const d = state.heldDraft;
         if (!d) { $('heldDraftWrap').style.display = 'none'; return; }
         $('heldDraftWrap').style.display = 'block';
-        $('heldDraftBody').innerHTML =
-          '<strong>' + esc(d.incident.studentName) + '</strong> (' + esc(d.incident.className) +
-          (d.incident.section ? '-' + esc(d.incident.section) : '') + ') — <em>' + esc(d.incident.reason) + '</em><br/>' +
-          '<span class="muted">ID: ' + esc(d.incident.id) + ' · Attempted: ' + fmtDate(d.incident.timestamp) + '</span>';
+        $('heldDraftBody').innerHTML = '<strong>' + esc(d.incident.studentName) + '</strong> (' + esc(d.incident.className) + (d.incident.section ? '-' + esc(d.incident.section) : '') + ') — <em>' + esc(d.incident.reason) + '</em><br/><span class="muted">ID: ' + esc(d.incident.id) + ' · Attempted: ' + fmtDate(d.incident.timestamp) + '</span>';
       }
 
       async function submitIncident() {
         if (!state.selectedStudent) { toast('Scan or select a student first.', 'warn'); return; }
         const reason = $('reasonInput').value.trim();
-        if (!reason) { toast('Enter or tap a reason for the incident.', 'warn'); $('reasonInput').focus(); return; }
+        if (!reason) { toast('Enter or tap a reason.', 'warn'); $('reasonInput').focus(); return; }
         if (!state.teacherName) {
           openTextPrompt('Enter Your Teacher Name', 'Shown as "Logged By" on incident reports:', '', (val) => {
-            state.teacherName = val;
-            localStorage.setItem(K.TEACHER, val);
-            updateHeaderUI();
-            submitIncident();
+            state.teacherName = val; localStorage.setItem(K.TEACHER, val); updateHeaderUI(); submitIncident();
           });
           return;
         }
         const st = state.selectedStudent;
-        const phone = $('quickPhoneInput').value.trim();
         const incId = state.activeDraftId || genIncidentId();
         state.activeDraftId = incId;
-
-        const draft = {
+        await executeSaveDraft({
           incident: {
-            id: incId,
-            timestamp: new Date().toISOString(),
-            studentId: st.id,
-            uid: st.uid || '',
-            studentName: st.name,
-            className: st.className,
-            section: st.section,
-            reason: reason,
-            teacherName: state.teacherName
+            id: incId, timestamp: new Date().toISOString(),
+            studentId: st.id, uid: st.uid || '', studentName: st.name,
+            className: st.className, section: st.section, reason, teacherName: state.teacherName
           },
-          parentPhone: phone
-        };
-
-        await executeSaveDraft(draft, true);
+          parentPhone: $('quickPhoneInput').value.trim()
+        }, true);
       }
 
       async function executeSaveDraft(draft, isFresh) {
-        const btn = $('logIncidentBtn');
-        btn.disabled = true;
-        $('logStatusMsg').textContent = 'Saving incident...';
-
-        // Local Demo Mode (no Sheet URL configured)
+        const btn = $('logIncidentBtn'); btn.disabled = true; $('logStatusMsg').textContent = 'Saving incident...';
         if (!state.apiUrl) {
           state.incidents.unshift(draft.incident);
-          if (draft.parentPhone) {
-            const st = findStudentById(draft.incident.studentId);
-            if (st) st.parentPhone = draft.parentPhone;
-          }
-          state.heldDraft = null;
-          persistData();
-          refreshAllViews();
+          if (draft.parentPhone) { const st = findStudentById(draft.incident.studentId); if (st && !st.parentPhone) st.parentPhone = draft.parentPhone; }
+          state.heldDraft = null; persistData(); refreshAllViews();
           const strikes = getStudentIncidents(draft.incident.studentId, draft.incident.uid).length;
-          toast('Saved locally (Demo Mode). Strike #' + strikes, 'ok');
+          toast('Saved locally (Setup/Demo Mode). Strike #' + strikes, 'ok');
           if (isFresh) clearSelectedStudent();
           if (strikes >= 3) openWaModal(draft.incident.studentId, true);
-          $('logStatusMsg').textContent = '';
-          return;
+          $('logStatusMsg').textContent = ''; return;
         }
-
-        // Online-First Mode (Google Sheet connected)
         try {
           const res = await cloudPost({
-            action: 'logIncident',
-            clientIncidentId: draft.incident.id,
-            incident: draft.incident,
-            parentPhone: draft.parentPhone || ''
+            action: 'logIncident', clientIncidentId: draft.incident.id,
+            incident: draft.incident, parentPhone: draft.parentPhone || ''
           }, 'incident');
           if (res.status !== 'ok') throw new Error(res.message || 'Save failed');
-
-          // Merge authoritative studentIncidents returned by server
           const tSid = norm(draft.incident.studentId);
-          state.incidents = state.incidents.filter((i) => norm(i.studentId) !== tSid);
-          const serverList = Array.isArray(res.studentIncidents) ? res.studentIncidents : [draft.incident];
-          state.incidents = serverList.concat(state.incidents);
-
-          if (draft.parentPhone) {
-            const st = findStudentById(draft.incident.studentId);
-            if (st) st.parentPhone = draft.parentPhone;
-          }
-          state.heldDraft = null;
-          state.lastSync = new Date().toISOString();
-          persistData();
-          refreshAllViews();
-
-          const liveStrikes = Number(res.strikeCount || serverList.length);
-          toast(
-            (res.duplicate ? 'Already saved earlier (duplicate prevented). ' : 'Saved to Google Sheet! ') +
-            'Live strike count: ' + liveStrikes,
-            'ok'
-          );
+          state.incidents = (Array.isArray(res.studentIncidents) ? res.studentIncidents : [draft.incident])
+            .concat(state.incidents.filter((i) => norm(i.studentId) !== tSid));
+          if (draft.parentPhone) { const st = findStudentById(draft.incident.studentId); if (st && (!st.parentPhone || isAdminAuthenticated())) st.parentPhone = draft.parentPhone; }
+          state.heldDraft = null; state.lastSync = new Date().toISOString(); persistData(); refreshAllViews();
+          const liveStrikes = Number(res.strikeCount || 1);
+          toast((res.duplicate ? 'Already saved (duplicate prevented). ' : 'Saved to Sheet! ') + 'Live strike count: ' + liveStrikes, 'ok');
           if (isFresh) clearSelectedStudent();
           if (liveStrikes >= 3) openWaModal(draft.incident.studentId, true);
           $('logStatusMsg').textContent = '';
         } catch (err) {
-          // NEVER silently add to local incidents when Sheet sync fails
-          state.heldDraft = draft;
-          persistData();
-          renderHeldDraftCard();
-          $('logStatusMsg').textContent = 'Save failed (' + err.message + '). Held safely above for retry.';
-          toast('Not saved to Sheet yet. Draft held safely — tap Retry Save once signal returns.', 'bad');
+          state.heldDraft = draft; persistData(); renderHeldDraftCard();
+          $('logStatusMsg').textContent = 'Save failed (' + err.message + '). Held safely above.';
+          toast('Not saved yet — draft held safely for retry.', 'bad');
           btn.disabled = false;
         }
       }
 
-      /* ================= DEFAULTERS & LOGS TAB ================= */
-      function buildStrikeSummary(incidentsSubset) {
+      /* ================= DEFAULTERS TAB ================= */
+      function buildStrikeSummary(subset) {
         const map = {};
-        incidentsSubset.forEach((inc) => {
+        subset.forEach((inc) => {
           const key = norm(inc.studentId || inc.uid || inc.studentName);
           if (!map[key]) {
             const st = findStudentById(inc.studentId);
             map[key] = {
-              studentId: inc.studentId || (st ? st.id : ''),
-              uid: inc.uid || (st ? st.uid : ''),
+              studentId: inc.studentId || (st ? st.id : ''), uid: inc.uid || (st ? st.uid : ''),
               name: (st ? st.name : inc.studentName) || inc.studentId,
               className: (st ? st.className : inc.className) || '',
               section: (st ? st.section : inc.section) || '',
               parentPhone: st ? st.parentPhone : '',
-              count: 0,
-              latest: inc,
-              reasons: {},
-              teachers: new Set()
+              count: 0, latest: inc, reasons: {}, teachers: new Set()
             };
           }
-          const g = map[key];
-          g.count++;
+          const g = map[key]; g.count++;
           if (new Date(inc.timestamp) > new Date(g.latest.timestamp)) g.latest = inc;
-          const rk = inc.reason || 'Unspecified';
-          g.reasons[rk] = (g.reasons[rk] || 0) + 1;
+          const rk = inc.reason || 'Unspecified'; g.reasons[rk] = (g.reasons[rk] || 0) + 1;
           if (inc.teacherName) g.teachers.add(inc.teacherName);
         });
         return Object.values(map).sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
       }
 
       function renderDefaultersTab() {
-        const q = norm($('defSearch').value);
-        const cls = norm($('defClassFilter').value);
-        const minStrikes = Number($('defStrikeFilter').value) || 1;
-
+        const q = norm($('defSearch').value), cls = norm($('defClassFilter').value), minStrikes = Number($('defStrikeFilter').value) || 1;
         const filteredInc = state.incidents.filter((i) => {
           if (cls && norm(i.className) !== cls) return false;
           if (!q) return true;
           return norm(i.studentName + ' ' + i.studentId + ' ' + i.uid + ' ' + i.reason + ' ' + i.teacherName).includes(q);
         }).sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-
-        const allSummary = buildStrikeSummary(state.incidents);
+        const allSum = buildStrikeSummary(state.incidents);
         const todayStr = new Date().toDateString();
-        const todayCount = state.incidents.filter((i) => new Date(i.timestamp).toDateString() === todayStr).length;
-        const critCount = allSummary.filter((s) => s.count >= 3).length;
+        const todayCnt = state.incidents.filter((i) => new Date(i.timestamp).toDateString() === todayStr).length;
+        const critCnt = allSum.filter((s) => s.count >= 3).length;
 
         $('defaulterKpis').innerHTML =
           kpiCard('Total Incidents', state.incidents.length, 'Across all classes', '') +
-          kpiCard('Students Flagged', allSummary.length, 'Unique defaulters', '') +
-          kpiCard('3+ Strike Critical', critCount, 'WhatsApp warning due', critCount > 0 ? '#dc2626' : '') +
-          kpiCard("Today's Scans", todayCount, 'Logged today', '#059669');
+          kpiCard('Students Flagged', allSum.length, 'Unique defaulters', '') +
+          kpiCard('3+ Strike Critical', critCnt, 'WhatsApp warning due', critCnt > 0 ? '#dc2626' : '') +
+          kpiCard("Today's Scans", todayCnt, 'Logged today', '#059669');
 
         const summary = buildStrikeSummary(filteredInc).filter((s) => s.count >= minStrikes);
         $('defSummaryBody').innerHTML = summary.map((s) => {
           const bCls = s.count >= 3 ? 'b-bad' : s.count === 2 ? 'b-warn' : 'b-blue';
-          return '<tr>' +
-            '<td><strong>' + esc(s.name) + '</strong></td>' +
-            '<td>' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') + '</td>' +
+          return '<tr><td><strong>' + esc(s.name) + '</strong></td><td>' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') + '</td>' +
             '<td class="muted">' + esc(s.studentId) + (s.uid ? '<br/>UID: ' + esc(s.uid) : '') + '</td>' +
             '<td><span class="badge ' + bCls + '">' + s.count + '</span></td>' +
             '<td>' + esc(s.latest.reason) + '<div class="muted">' + fmtDate(s.latest.timestamp) + '</div></td>' +
-            '<td><div class="row" style="gap:4px;">' +
-              '<button type="button" class="btn btn-sec btn-sm" data-hist-sid="' + esc(s.studentId) + '">History</button>' +
-              '<button type="button" class="btn btn-wa btn-sm" data-wa-sid="' + esc(s.studentId) + '">WhatsApp</button>' +
-            '</div></td>' +
-          '</tr>';
+            '<td><div class="row" style="gap:4px;"><button type="button" class="btn btn-sec btn-sm" data-hist-sid="' + esc(s.studentId) + '">History</button>' +
+            '<button type="button" class="btn btn-wa btn-sm" data-wa-sid="' + esc(s.studentId) + '">WhatsApp</button></div></td></tr>';
         }).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">No records match these filters.</td></tr>';
 
         $('incLogCount').textContent = filteredInc.length + ' record' + (filteredInc.length === 1 ? '' : 's');
         $('incLogBody').innerHTML = filteredInc.map((i) =>
-          '<tr>' +
-            '<td style="white-space:nowrap;">' + fmtDate(i.timestamp) + '</td>' +
-            '<td><strong>' + esc(i.studentName) + '</strong></td>' +
-            '<td>' + esc(i.className) + (i.section ? '-' + esc(i.section) : '') + '</td>' +
-            '<td class="muted">' + esc(i.studentId) + (i.uid ? '<br/>' + esc(i.uid) : '') + '</td>' +
-            '<td>' + esc(i.reason) + '</td>' +
-            '<td class="muted">' + esc(i.teacherName || 'Teacher') + '</td>' +
-            '<td><button type="button" class="btn btn-outline-bad btn-sm" data-del-inc="' + esc(i.id) + '">Delete</button></td>' +
-          '</tr>'
+          '<tr><td style="white-space:nowrap;">' + fmtDate(i.timestamp) + '</td><td><strong>' + esc(i.studentName) + '</strong></td>' +
+          '<td>' + esc(i.className) + (i.section ? '-' + esc(i.section) : '') + '</td>' +
+          '<td class="muted">' + esc(i.studentId) + (i.uid ? '<br/>' + esc(i.uid) : '') + '</td>' +
+          '<td>' + esc(i.reason) + '</td><td class="muted">' + esc(i.teacherName || 'Teacher') + '</td>' +
+          '<td class="admin-only"><button type="button" class="btn btn-outline-bad btn-sm" data-del-inc="' + esc(i.id) + '">Delete</button></td></tr>'
         ).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;padding:18px;">No incidents logged yet.</td></tr>';
       }
 
       async function deleteIncident(incId) {
-        if (!confirm('Delete this incident permanently?')) return;
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
+        if (!confirm('Move this incident to Archive_Deleted?')) return;
         if (state.apiUrl) {
           try {
-            const res = await cloudPost({ action: 'deleteIncident', incidentId: incId }, 'delete incident');
+            const res = await cloudPost({ action: 'deleteIncident', incidentId: incId, actor: state.teacherName || 'Admin' }, 'delete incident');
             if (res.status !== 'ok') throw new Error(res.message || 'Delete failed');
-          } catch (err) {
-            toast('Delete failed: ' + err.message, 'bad');
-            return;
-          }
+          } catch (err) { toast('Delete failed: ' + err.message, 'bad'); return; }
         }
         state.incidents = state.incidents.filter((i) => i.id !== incId);
-        persistData();
-        refreshAllViews();
-        toast('Incident deleted.', 'ok');
+        persistData(); refreshAllViews();
+        toast('Incident archived & removed.', 'ok');
       }
 
-      /* ================= STUDENT DATABASE & EXCEL IMPORT ================= */
+      /* ================= STUDENT DATABASE (ADMIN) ================= */
       function populateClassFilters() {
         const classes = Array.from(new Set(state.students.map((s) => String(s.className || '').trim()).filter(Boolean)))
           .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
         ['manualClassFilter', 'defClassFilter', 'stuClassFilter', 'adminClassFilter'].forEach((id) => {
-          const el = $(id);
-          const prev = el.value;
+          const el = $(id), prev = el.value;
           el.innerHTML = '<option value="">All Classes</option>' + classes.map((c) => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
           el.value = classes.includes(prev) ? prev : '';
         });
       }
 
       function renderStudentsTab() {
-        const q = norm($('stuSearch').value);
-        const cls = norm($('stuClassFilter').value);
+        const q = norm($('stuSearch').value), cls = norm($('stuClassFilter').value);
         const filtered = state.students.filter((s) => {
           if (cls && norm(s.className) !== cls) return false;
           if (!q) return true;
@@ -2109,123 +1932,89 @@
         const totalPages = Math.max(1, Math.ceil(filtered.length / state.stuPerPage));
         if (state.stuPage > totalPages) state.stuPage = totalPages;
         const start = (state.stuPage - 1) * state.stuPerPage;
-        const slice = filtered.slice(start, start + state.stuPerPage);
-
-        $('stuTableBody').innerHTML = slice.map((s) =>
-          '<tr>' +
-            '<td><strong>' + esc(s.id) + '</strong></td>' +
-            '<td>' + (s.uid ? '<code>' + esc(s.uid) + '</code>' : '<span class="muted">—</span>') + '</td>' +
-            '<td>' + esc(s.name) + '</td>' +
-            '<td>' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') + '</td>' +
-            '<td class="muted">' + esc(s.parentPhone || '—') + '</td>' +
-            '<td><div class="row" style="gap:4px;">' +
-              '<button type="button" class="btn btn-sec btn-sm" data-card-sid="' + esc(s.id) + '">ID Card</button>' +
-              '<button type="button" class="btn btn-sec btn-sm" data-edit-sid="' + esc(s.id) + '">Edit</button>' +
-              '<button type="button" class="btn btn-outline-bad btn-sm" data-del-sid="' + esc(s.id) + '">Delete</button>' +
-            '</div></td>' +
-          '</tr>'
-        ).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">No students found. Import your Excel file above.</td></tr>';
-
-        $('stuPageInfo').textContent = 'Showing ' + (filtered.length ? start + 1 : 0) + '–' + Math.min(start + state.stuPerPage, filtered.length) + ' of ' + filtered.length + ' students (Page ' + state.stuPage + '/' + totalPages + ')';
-        $('stuPrevBtn').disabled = state.stuPage <= 1;
-        $('stuNextBtn').disabled = state.stuPage >= totalPages;
+        $('stuTableBody').innerHTML = filtered.slice(start, start + state.stuPerPage).map((s) =>
+          '<tr><td><strong>' + esc(s.id) + '</strong></td><td>' + (s.uid ? '<code>' + esc(s.uid) + '</code>' : '<span class="muted">—</span>') + '</td>' +
+          '<td>' + esc(s.name) + '</td><td>' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') + '</td><td class="muted">' + esc(s.parentPhone || '—') + '</td>' +
+          '<td><div class="row" style="gap:4px;"><button type="button" class="btn btn-sec btn-sm" data-card-sid="' + esc(s.id) + '">ID Card</button>' +
+          '<button type="button" class="btn btn-sec btn-sm" data-edit-sid="' + esc(s.id) + '">Edit</button>' +
+          '<button type="button" class="btn btn-outline-bad btn-sm" data-del-sid="' + esc(s.id) + '">Delete</button></div></td></tr>'
+        ).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:18px;">No students found.</td></tr>';
+        $('stuPageInfo').textContent = 'Showing ' + (filtered.length ? start + 1 : 0) + '–' + Math.min(start + state.stuPerPage, filtered.length) + ' of ' + filtered.length + ' (Page ' + state.stuPage + '/' + totalPages + ')';
+        $('stuPrevBtn').disabled = state.stuPage <= 1; $('stuNextBtn').disabled = state.stuPage >= totalPages;
       }
 
       function openStudentModal(studentId = '', prefillUid = '') {
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
         const st = studentId ? findStudentById(studentId) : null;
         $('studentModalTitle').textContent = st ? 'Edit Student' : 'Add Student';
-        $('stuOrigId').value = st ? st.id : '';
-        $('mStuId').value = st ? st.id : '';
-        $('mStuUid').value = st ? (st.uid || '') : prefillUid;
-        $('mStuName').value = st ? st.name : '';
-        $('mStuClass').value = st ? st.className : '';
-        $('mStuSec').value = st ? st.section : '';
+        $('stuOrigId').value = st ? st.id : ''; $('mStuId').value = st ? st.id : '';
+        $('mStuUid').value = st ? (st.uid || '') : prefillUid; $('mStuName').value = st ? st.name : '';
+        $('mStuClass').value = st ? st.className : ''; $('mStuSec').value = st ? st.section : '';
         $('mStuPhone').value = st ? (st.parentPhone || '') : '';
         $('studentModal').classList.add('open');
       }
 
       async function saveStudentForm() {
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
         const origId = $('stuOrigId').value.trim();
         const stObj = {
-          id: $('mStuId').value.trim(),
-          uid: $('mStuUid').value.trim(),
-          name: $('mStuName').value.trim(),
-          className: $('mStuClass').value.trim(),
-          section: $('mStuSec').value.trim(),
-          parentPhone: $('mStuPhone').value.trim()
+          id: $('mStuId').value.trim(), uid: $('mStuUid').value.trim(), name: $('mStuName').value.trim(),
+          className: $('mStuClass').value.trim(), section: $('mStuSec').value.trim(), parentPhone: $('mStuPhone').value.trim()
         };
-        if (!stObj.id || !stObj.name || !stObj.className) {
-          toast('Student ID, Name, and Class are required.', 'warn');
-          return;
-        }
+        if (!stObj.id || !stObj.name || !stObj.className) { toast('Student ID, Name, and Class are required.', 'warn'); return; }
         if (state.apiUrl) {
           try {
             const res = await cloudPost({ action: 'updateStudent', originalId: origId, student: stObj }, 'save student');
             if (res.status !== 'ok') throw new Error(res.message || 'Save failed');
             if (Array.isArray(res.students)) state.students = res.students;
-          } catch (err) {
-            toast('Save failed: ' + err.message, 'bad');
-            return;
-          }
+          } catch (err) { toast('Save failed: ' + err.message, 'bad'); return; }
         } else {
           const idx = state.students.findIndex((s) => norm(s.id) === norm(origId || stObj.id));
-          if (idx >= 0) state.students[idx] = stObj;
-          else state.students.push(stObj);
+          if (idx >= 0) state.students[idx] = stObj; else state.students.push(stObj);
         }
-        persistData();
-        closeModal('studentModal');
-        refreshAllViews();
-        toast('Student saved.', 'ok');
+        const cameFromUnmatched = Boolean(state.unmatchedScan && !origId);
+        persistData(); closeModal('studentModal');
+        if (cameFromUnmatched) {
+          state.unmatchedScan = null;
+          $('unmatchedWrap').style.display = 'none';
+          selectStudent(stObj.id);
+        }
+        refreshAllViews(); toast('Student saved.', 'ok');
       }
 
       async function deleteStudent(id) {
-        if (!confirm('Remove Student ' + id + ' from the roster?')) return;
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
+        if (!confirm('Move Student ' + id + ' to Archive_Deleted?')) return;
         if (state.apiUrl) {
           try {
-            const res = await cloudPost({ action: 'deleteStudent', studentId: id }, 'delete student');
+            const res = await cloudPost({ action: 'deleteStudent', studentId: id, actor: state.teacherName || 'Admin' }, 'delete student');
             if (res.status !== 'ok') throw new Error(res.message || 'Delete failed');
-          } catch (err) {
-            toast('Delete failed: ' + err.message, 'bad');
-            return;
-          }
+          } catch (err) { toast('Delete failed: ' + err.message, 'bad'); return; }
         }
         state.students = state.students.filter((s) => norm(s.id) !== norm(id));
-        persistData();
-        refreshAllViews();
-        toast('Student removed.', 'ok');
+        persistData(); refreshAllViews(); toast('Student archived & removed.', 'ok');
       }
 
-      // Excel Import
       function handleExcelFile(file) {
-        if (!file || !window.XLSX) {
-          toast('Excel parser not loaded yet. Check internet connection.', 'bad');
-          return;
-        }
+        if (!file || !window.XLSX) { toast('Excel parser not loaded yet.', 'bad'); return; }
         const reader = new FileReader();
         reader.onload = (e) => {
           try {
             const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
-            const ws = wb.Sheets[wb.SheetNames[0]];
-            const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false });
+            const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '', raw: false });
             if (aoa.length < 2) { toast('Spreadsheet appears empty.', 'warn'); return; }
             state.pendingImportHeaders = aoa[0].map((h, i) => String(h || ('Column ' + (i + 1))).trim());
             state.pendingImportRows = aoa.slice(1).filter((r) => r.some((c) => String(c || '').trim() !== ''));
             renderImportMapping();
-          } catch (err) {
-            toast('Could not read Excel file: ' + err.message, 'bad');
-          }
+          } catch (err) { toast('Read error: ' + err.message, 'bad'); }
         };
         reader.readAsArrayBuffer(file);
       }
 
       function guessCol(headers, patterns) {
-        for (const p of patterns) {
-          const idx = headers.findIndex((h) => p.test(h));
-          if (idx >= 0) return idx;
-        }
+        for (const p of patterns) { const idx = headers.findIndex((h) => p.test(h)); if (idx >= 0) return idx; }
         return -1;
       }
-
       function renderImportMapping() {
         const hdrs = state.pendingImportHeaders;
         const fields = [
@@ -2236,36 +2025,25 @@
           { key: 'section', label: 'Section', pats: [/section/i, /^sec$/i, /div/i] },
           { key: 'parentPhone', label: 'Parent Phone', pats: [/phone/i, /mobile/i, /whatsapp/i, /contact/i] }
         ];
-        const optsHtml = (sel) => '<option value="-1">(Skip)</option>' + hdrs.map((h, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(h) + '</option>').join('');
-        $('mappingSelects').innerHTML = fields.map((f) =>
-          '<div><label class="field-lbl">' + f.label + '</label><select data-map-field="' + f.key + '">' + optsHtml(guessCol(hdrs, f.pats)) + '</select></div>'
-        ).join('');
-
-        const prevRows = state.pendingImportRows.slice(0, 5);
-        $('importPreviewTable').innerHTML = '<thead><tr>' + hdrs.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead>' +
-          '<tbody>' + prevRows.map((r) => '<tr>' + hdrs.map((_, i) => '<td>' + esc(r[i] || '') + '</td>').join('') + '</tr>').join('') + '</tbody>';
-        $('importCountMsg').textContent = state.pendingImportRows.length + ' rows ready to import.';
+        const opts = (sel) => '<option value="-1">(Skip)</option>' + hdrs.map((h, i) => '<option value="' + i + '"' + (i === sel ? ' selected' : '') + '>' + esc(h) + '</option>').join('');
+        $('mappingSelects').innerHTML = fields.map((f) => '<div><label class="field-lbl">' + f.label + '</label><select data-map-field="' + f.key + '">' + opts(guessCol(hdrs, f.pats)) + '</select></div>').join('');
+        $('importPreviewTable').innerHTML = '<thead><tr>' + hdrs.map((h) => '<th>' + esc(h) + '</th>').join('') + '</tr></thead><tbody>' +
+          state.pendingImportRows.slice(0, 5).map((r) => '<tr>' + hdrs.map((_, i) => '<td>' + esc(r[i] || '') + '</td>').join('') + '</tr>').join('') + '</tbody>';
+        $('importCountMsg').textContent = state.pendingImportRows.length + ' rows ready.';
         $('importMappingWrap').style.display = 'block';
       }
 
       async function confirmImportStudents() {
-        const map = {};
-        document.querySelectorAll('[data-map-field]').forEach((el) => { map[el.dataset.mapField] = Number(el.value); });
-        if (map.id < 0 || map.name < 0 || map.className < 0) {
-          toast('Please map at least Student ID, Name, and Class.', 'warn');
-          return;
-        }
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
+        const map = {}; document.querySelectorAll('[data-map-field]').forEach((el) => { map[el.dataset.mapField] = Number(el.value); });
+        if (map.id < 0 || map.name < 0 || map.className < 0) { toast('Map at least Student ID, Name, and Class.', 'warn'); return; }
         const get = (row, idx) => idx >= 0 ? String(row[idx] == null ? '' : row[idx]).trim() : '';
         const list = state.pendingImportRows.map((r) => ({
-          id: get(r, map.id),
-          uid: get(r, map.uid),
-          name: get(r, map.name),
-          className: get(r, map.className),
-          section: get(r, map.section),
-          parentPhone: get(r, map.parentPhone)
+          id: get(r, map.id), uid: get(r, map.uid), name: get(r, map.name),
+          className: get(r, map.className), section: get(r, map.section), parentPhone: get(r, map.parentPhone)
         })).filter((s) => s.id && s.name);
-
         const mode = document.querySelector('input[name="importMode"]:checked').value;
+        if (mode === 'replace' && !confirm('Replace ENTIRE student roster? Missing UIDs/phones will be lost.')) return;
         if (!list.length) { toast('No valid rows found.', 'warn'); return; }
 
         if (state.apiUrl) {
@@ -2275,61 +2053,39 @@
             if (res.status !== 'ok') throw new Error(res.message || 'Import error');
             state.students = Array.isArray(res.students) ? res.students : list;
             state.lastSync = new Date().toISOString();
-          } catch (err) {
-            toast('Cloud import failed: ' + err.message, 'bad');
-            $('confirmImportBtn').disabled = false;
-            return;
-          }
+          } catch (err) { toast('Cloud import failed: ' + err.message, 'bad'); $('confirmImportBtn').disabled = false; return; }
           $('confirmImportBtn').disabled = false;
         } else {
           if (mode === 'replace') state.students = list;
           else {
-            const byId = {};
-            state.students.forEach((s, i) => { byId[norm(s.id)] = i; });
+            const byId = {}; state.students.forEach((s, i) => { byId[norm(s.id)] = i; });
             list.forEach((s) => {
               const k = norm(s.id);
               if (byId[k] !== undefined) {
-                const old = state.students[byId[k]];
-                state.students[byId[k]] = {
-                  id: s.id,
-                  uid: s.uid || old.uid || '',
-                  name: s.name || old.name,
-                  className: s.className || old.className,
-                  section: s.section || old.section,
-                  parentPhone: s.parentPhone || old.parentPhone || ''
-                };
-              } else {
-                byId[k] = state.students.length;
-                state.students.push(s);
-              }
+                const o = state.students[byId[k]];
+                state.students[byId[k]] = { id: s.id, uid: s.uid || o.uid || '', name: s.name || o.name, className: s.className || o.className, section: s.section || o.section, parentPhone: s.parentPhone || o.parentPhone || '' };
+              } else { byId[k] = state.students.length; state.students.push(s); }
             });
           }
         }
-        persistData();
-        $('importMappingWrap').style.display = 'none';
-        $('excelFileInput').value = '';
-        refreshAllViews();
-        toast('Imported ' + list.length + ' students (' + mode + ').', 'ok');
+        persistData(); $('importMappingWrap').style.display = 'none'; $('excelFileInput').value = '';
+        refreshAllViews(); toast('Imported ' + list.length + ' students (' + mode + ').', 'ok');
       }
 
       function downloadSampleExcel() {
-        if (!window.XLSX) { toast('Excel library loading...', 'warn'); return; }
-        const ws = XLSX.utils.aoa_to_sheet([
-          ['StudentID', 'UID', 'Name', 'Class', 'Section', 'ParentPhone'],
-          ['KV2001', '8400200001', 'Aditi Rao', 'X', 'A', '9876543210'],
-          ['KV2002', '8400200002', 'Vikram Nair', 'XII', 'B', '9876501234']
-        ]);
+        if (!window.XLSX) return;
         const wb = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(wb, ws, 'Students');
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([
+          ['StudentID', 'UID', 'Name', 'Class', 'Section', 'ParentPhone'],
+          ['KV2001', '8400200001', 'Aditi Rao', 'X', 'A', '9876543210']
+        ]), 'Students');
         XLSX.writeFile(wb, 'Sample_Students_With_UID.xlsx');
       }
-
       function exportDefaultersExcel() {
-        if (!window.XLSX) { toast('Excel library loading...', 'warn'); return; }
+        if (!window.XLSX || !canManageLocalOrAdmin()) return;
         const sum = buildStrikeSummary(state.incidents).map((s) => ({
           StudentID: s.studentId, UID: s.uid, Name: s.name, Class: s.className, Section: s.section,
-          Strikes: s.count, ParentPhone: s.parentPhone, LatestReason: s.latest.reason,
-          LatestDate: fmtDate(s.latest.timestamp), Status: s.count >= 3 ? 'WhatsApp Warning Due' : 'Monitoring'
+          Strikes: s.count, ParentPhone: s.parentPhone, LatestReason: s.latest.reason, LatestDate: fmtDate(s.latest.timestamp)
         }));
         const log = state.incidents.map((i) => ({
           IncidentID: i.id, Timestamp: fmtDate(i.timestamp), StudentID: i.studentId, UID: i.uid,
@@ -2341,171 +2097,121 @@
         XLSX.writeFile(wb, 'Discipline_Report_' + new Date().toISOString().slice(0, 10) + '.xlsx');
       }
 
-      /* ================= DUAL QR + BARCODE ID CARD ================= */
       function openIdCardModal(studentId) {
-        const st = findStudentById(studentId);
-        if (!st) return;
+        const st = findStudentById(studentId); if (!st) return;
         $('idcSchool').textContent = state.schoolName;
         $('idcName').textContent = st.name;
         $('idcMeta').textContent = 'Class ' + st.className + (st.section ? ' - ' + st.section : '') + ' · ID: ' + st.id;
         $('idcQr').innerHTML = '';
-        if (window.QRCode) {
-          new QRCode($('idcQr'), {
-            text: JSON.stringify({ id: st.id, uid: st.uid || '' }),
-            width: 112, height: 112, correctLevel: QRCode.CorrectLevel.M
-          });
-        }
-        const barcodeVal = st.uid || st.id;
-        $('idcUidLbl').textContent = st.uid ? ('UID: ' + st.uid) : ('ID: ' + st.id + ' (No UID linked)');
-        if (window.JsBarcode) {
-          JsBarcode('#idcBarcode', barcodeVal, { format: 'CODE128', width: 1.6, height: 42, displayValue: false, margin: 4 });
-        }
+        if (window.QRCode) new QRCode($('idcQr'), { text: JSON.stringify({ id: st.id, uid: st.uid || '' }), width: 112, height: 112, correctLevel: QRCode.CorrectLevel.M });
+        $('idcUidLbl').textContent = st.uid ? ('UID: ' + st.uid) : ('ID: ' + st.id);
+        if (window.JsBarcode) JsBarcode('#idcBarcode', st.uid || st.id, { format: 'CODE128', width: 1.6, height: 42, displayValue: false, margin: 4 });
         $('idCardModal').classList.add('open');
       }
 
-      /* ================= PRINCIPAL / ADMIN TAB ================= */
+      /* ================= PRINCIPAL / ADMIN + ARCHIVE ================= */
       function kpiCard(lbl, val, sub, color) {
-        return '<div class="kpi"><div class="kpi-lbl">' + esc(lbl) + '</div>' +
-          '<div class="kpi-val"' + (color ? ' style="color:' + color + ';"' : '') + '>' + esc(val) + '</div>' +
-          '<div class="kpi-sub">' + esc(sub) + '</div></div>';
+        return '<div class="kpi"><div class="kpi-lbl">' + esc(lbl) + '</div><div class="kpi-val"' + (color ? ' style="color:' + color + ';"' : '') + '>' + esc(val) + '</div><div class="kpi-sub">' + esc(sub) + '</div></div>';
       }
-
       function getFilteredAdminIncidents() {
-        const days = $('adminTimeFilter').value;
-        const cls = norm($('adminClassFilter').value || state.adminBarClass);
-        const now = new Date();
+        const days = $('adminTimeFilter').value, cls = norm($('adminClassFilter').value || state.adminBarClass), now = new Date();
         return state.incidents.filter((i) => {
           if (cls && norm(i.className) !== cls) return false;
           if (days === 'today') return new Date(i.timestamp).toDateString() === now.toDateString();
-          if (days === '7' || days === '30') {
-            const cutoff = now.getTime() - Number(days) * 86400000;
-            return new Date(i.timestamp).getTime() >= cutoff;
-          }
+          if (days === '7' || days === '30') return new Date(i.timestamp).getTime() >= now.getTime() - Number(days) * 86400000;
           return true;
         });
       }
 
       function renderAdminTab() {
-        const hasPin = Boolean(localStorage.getItem(K.ADMIN_PIN));
-        $('pinToggleBtn').textContent = hasPin ? 'Remove PIN Lock' : 'Set PIN Lock';
-        if (hasPin && !state.adminUnlocked) {
-          $('adminLockGate').style.display = 'block';
-          $('adminContent').style.display = 'none';
-          return;
-        }
-        $('adminLockGate').style.display = 'none';
-        $('adminContent').style.display = 'block';
-
         const list = getFilteredAdminIncidents();
         const activeCls = $('adminClassFilter').value || state.adminBarClass;
-        $('adminFilterSummary').textContent = activeCls ? ('Filtered: Class ' + activeCls + ' (' + list.length + ' incidents)') : (list.length + ' incidents in view');
-
-        const summary = buildStrikeSummary(list);
-        const crit = summary.filter((s) => s.count >= 3).length;
-        const enrolled = state.students.length || 1;
-        const pct = Math.round((summary.length / enrolled) * 100);
-        const rate = (list.length / enrolled).toFixed(2);
-
-        const byClass = {};
-        const byReason = {};
-        const byTeacher = {};
-        const bySec = {};
+        $('adminFilterSummary').textContent = activeCls ? ('Filtered: Class ' + activeCls + ' (' + list.length + ')') : (list.length + ' incidents in view');
+        const summary = buildStrikeSummary(list), crit = summary.filter((s) => s.count >= 3).length, enrolled = state.students.length || 1;
+        const byClass = {}, byReason = {}, byTeacher = {}, bySec = {};
         list.forEach((i) => {
-          const c = i.className || 'Unassigned';
-          byClass[c] = (byClass[c] || 0) + 1;
-          const r = i.reason || 'Unspecified';
-          byReason[r] = (byReason[r] || 0) + 1;
-          const t = i.teacherName || 'Teacher';
-          byTeacher[t] = (byTeacher[t] || 0) + 1;
-          const sk = c + '|' + (i.section || '-');
-          if (!bySec[sk]) bySec[sk] = { cls: c, sec: i.section || '-', inc: [] };
-          bySec[sk].inc.push(i);
+          const c = i.className || 'Unassigned'; byClass[c] = (byClass[c] || 0) + 1;
+          const r = i.reason || 'Unspecified'; byReason[r] = (byReason[r] || 0) + 1;
+          const t = i.teacherName || 'Teacher'; byTeacher[t] = (byTeacher[t] || 0) + 1;
+          const sk = c + '|' + (i.section || '-'); if (!bySec[sk]) bySec[sk] = { cls: c, sec: i.section || '-', inc: [] }; bySec[sk].inc.push(i);
         });
-
         const topCls = Object.entries(byClass).sort((a, b) => b[1] - a[1])[0];
         const topRsn = Object.entries(byReason).sort((a, b) => b[1] - a[1])[0];
 
         $('adminKpis').innerHTML =
-          kpiCard('Total Infractions', list.length, rate + ' per enrolled student', '') +
-          kpiCard('Unique Flagged', summary.length, pct + '% of ' + state.students.length + ' students', '#2563eb') +
+          kpiCard('Total Infractions', list.length, (list.length / enrolled).toFixed(2) + ' per student', '') +
+          kpiCard('Unique Flagged', summary.length, Math.round((summary.length / enrolled) * 100) + '% of ' + state.students.length, '#2563eb') +
           kpiCard('Critical (3+ Strikes)', crit, 'Escalation required', crit > 0 ? '#dc2626' : '#059669') +
           kpiCard('Hotspot / Top Reason', topCls ? topCls[0] : '—', topRsn ? (topRsn[0] + ' (' + topRsn[1] + ')') : 'No data', '#d97706');
 
-        // Class Bar Chart (always from timeframe-only so bars remain clickable)
         const tf = $('adminTimeFilter').value;
         const tfAll = state.incidents.filter((i) => {
           if (tf === 'today') return new Date(i.timestamp).toDateString() === new Date().toDateString();
           if (tf === '7' || tf === '30') return new Date(i.timestamp).getTime() >= Date.now() - Number(tf) * 86400000;
           return true;
         });
-        const tfClass = {};
-        tfAll.forEach((i) => { const c = i.className || 'Unassigned'; tfClass[c] = (tfClass[c] || 0) + 1; });
-        const clsArr = Object.entries(tfClass).sort((a, b) => b[1] - a[1]);
-        const maxC = clsArr[0] ? clsArr[0][1] : 1;
-        $('classBarChart').innerHTML = clsArr.map(([cls, cnt]) => {
-          const sel = norm(state.adminBarClass) === norm(cls) ? ' selected' : '';
-          return '<div class="bar-row' + sel + '" data-bar-cls="' + esc(cls) + '">' +
-            '<div class="bar-label">Class ' + esc(cls) + '</div>' +
-            '<div class="bar-track"><div class="bar-fill" style="width:' + Math.round((cnt / maxC) * 100) + '%;"></div></div>' +
-            '<div class="bar-count">' + cnt + '</div>' +
-          '</div>';
-        }).join('') || '<div class="muted">No incidents yet.</div>';
-
-        // Reason Bar Chart
-        const rArr = Object.entries(byReason).sort((a, b) => b[1] - a[1]);
-        const maxR = rArr[0] ? rArr[0][1] : 1;
-        $('reasonBarChart').innerHTML = rArr.map(([r, cnt]) =>
-          '<div class="bar-row">' +
-            '<div class="bar-label" title="' + esc(r) + '">' + esc(r) + '</div>' +
-            '<div class="bar-track"><div class="bar-fill bad" style="width:' + Math.round((cnt / maxR) * 100) + '%;"></div></div>' +
-            '<div class="bar-count">' + cnt + '</div>' +
-          '</div>'
+        const tfClass = {}; tfAll.forEach((i) => { const c = i.className || 'Unassigned'; tfClass[c] = (tfClass[c] || 0) + 1; });
+        const clsArr = Object.entries(tfClass).sort((a, b) => b[1] - a[1]), maxC = clsArr[0] ? clsArr[0][1] : 1;
+        $('classBarChart').innerHTML = clsArr.map(([c, cnt]) =>
+          '<div class="bar-row' + (norm(state.adminBarClass) === norm(c) ? ' selected' : '') + '" data-bar-cls="' + esc(c) + '"><div class="bar-label">Class ' + esc(c) + '</div><div class="bar-track"><div class="bar-fill" style="width:' + Math.round((cnt / maxC) * 100) + '%;"></div></div><div class="bar-count">' + cnt + '</div></div>'
         ).join('') || '<div class="muted">No incidents yet.</div>';
 
-        // Section Table
-        const secArr = Object.values(bySec).sort((a, b) => b.inc.length - a.inc.length);
-        $('sectionBreakBody').innerHTML = secArr.map((x) => {
-          const sSum = buildStrikeSummary(x.inc);
-          const c3 = sSum.filter((s) => s.count >= 3).length;
+        const rArr = Object.entries(byReason).sort((a, b) => b[1] - a[1]), maxR = rArr[0] ? rArr[0][1] : 1;
+        $('reasonBarChart').innerHTML = rArr.map(([r, cnt]) =>
+          '<div class="bar-row"><div class="bar-label" title="' + esc(r) + '">' + esc(r) + '</div><div class="bar-track"><div class="bar-fill bad" style="width:' + Math.round((cnt / maxR) * 100) + '%;"></div></div><div class="bar-count">' + cnt + '</div></div>'
+        ).join('') || '<div class="muted">No incidents yet.</div>';
+
+        $('sectionBreakBody').innerHTML = Object.values(bySec).sort((a, b) => b.inc.length - a.inc.length).map((x) => {
+          const sSum = buildStrikeSummary(x.inc), c3 = sSum.filter((s) => s.count >= 3).length;
           return '<tr><td>' + esc(x.cls) + '</td><td>' + esc(x.sec) + '</td><td><strong>' + x.inc.length + '</strong></td><td>' + sSum.length + '</td><td>' + (c3 ? '<span class="badge b-bad">' + c3 + '</span>' : '0') + '</td></tr>';
         }).join('') || '<tr><td colspan="5" class="muted" style="text-align:center;">No data</td></tr>';
 
-        // Teacher Activity
-        const tArr = Object.entries(byTeacher).sort((a, b) => b[1] - a[1]);
-        const maxT = tArr[0] ? tArr[0][1] : 1;
+        const tArr = Object.entries(byTeacher).sort((a, b) => b[1] - a[1]), maxT = tArr[0] ? tArr[0][1] : 1;
         $('teacherBarChart').innerHTML = tArr.map(([t, cnt]) =>
-          '<div class="bar-row">' +
-            '<div class="bar-label" title="' + esc(t) + '">' + esc(t) + '</div>' +
-            '<div class="bar-track"><div class="bar-fill ok" style="width:' + Math.round((cnt / maxT) * 100) + '%;"></div></div>' +
-            '<div class="bar-count">' + cnt + '</div>' +
-          '</div>'
+          '<div class="bar-row"><div class="bar-label" title="' + esc(t) + '">' + esc(t) + '</div><div class="bar-track"><div class="bar-fill ok" style="width:' + Math.round((cnt / maxT) * 100) + '%;"></div></div><div class="bar-count">' + cnt + '</div></div>'
         ).join('') || '<div class="muted">No data</div>';
 
-        // Repeat Defaulters Leaderboard
         $('repeatLeaderBody').innerHTML = summary.slice(0, 20).map((s, idx) => {
           const bCls = s.count >= 3 ? 'b-bad' : s.count === 2 ? 'b-warn' : 'b-blue';
-          const reasonTags = Object.entries(s.reasons).map(([k, v]) => '<span class="badge b-gray" style="margin:2px;">' + esc(k) + ' ×' + v + '</span>').join('');
-          return '<tr>' +
-            '<td>' + (idx + 1) + '</td>' +
-            '<td><strong>' + esc(s.name) + '</strong><div class="muted">ID: ' + esc(s.studentId) + '</div></td>' +
-            '<td>' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') + '</td>' +
-            '<td><span class="badge ' + bCls + '">' + s.count + '</span></td>' +
-            '<td>' + reasonTags + '</td>' +
-            '<td class="muted">' + esc(Array.from(s.teachers).join(', ')) + '</td>' +
-            '<td class="no-print"><div class="row" style="gap:4px;">' +
-              '<button type="button" class="btn btn-sec btn-sm" data-hist-sid="' + esc(s.studentId) + '">History</button>' +
-              '<button type="button" class="btn btn-wa btn-sm" data-wa-sid="' + esc(s.studentId) + '">WhatsApp</button>' +
-            '</div></td>' +
-          '</tr>';
-        }).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;">No defaulters in this view.</td></tr>';
+          const tags = Object.entries(s.reasons).map(([k, v]) => '<span class="badge b-gray" style="margin:2px;">' + esc(k) + ' ×' + v + '</span>').join('');
+          return '<tr><td>' + (idx + 1) + '</td><td><strong>' + esc(s.name) + '</strong><div class="muted">ID: ' + esc(s.studentId) + '</div></td><td>' + esc(s.className) + (s.section ? '-' + esc(s.section) : '') + '</td><td><span class="badge ' + bCls + '">' + s.count + '</span></td><td>' + tags + '</td><td class="muted">' + esc(Array.from(s.teachers).join(', ')) + '</td><td class="no-print"><div class="row" style="gap:4px;"><button type="button" class="btn btn-sec btn-sm" data-hist-sid="' + esc(s.studentId) + '">History</button><button type="button" class="btn btn-wa btn-sm" data-wa-sid="' + esc(s.studentId) + '">WhatsApp</button></div></td></tr>';
+        }).join('') || '<tr><td colspan="7" class="muted" style="text-align:center;">No defaulters.</td></tr>';
 
         renderReasonManager();
       }
 
+      async function loadArchiveList() {
+        if (!isAdminAuthenticated()) { openAdminAuthModal(); return; }
+        try {
+          const res = await cloudPost({ action: 'getArchive' }, 'load archive');
+          if (res.status !== 'ok') throw new Error(res.message || 'Failed');
+          state.archive = Array.isArray(res.archive) ? res.archive : [];
+          renderArchiveTable();
+        } catch (err) { toast('Archive load failed: ' + err.message, 'bad'); }
+      }
+      function renderArchiveTable() {
+        $('archiveTableBody').innerHTML = state.archive.map((a, idx) =>
+          '<tr><td style="white-space:nowrap;">' + fmtDate(a.archivedAt) + '</td><td><span class="badge b-gray">' + esc(a.entityType) + '</span></td>' +
+          '<td class="muted">' + esc(a.deletedBy) + '</td><td><code>' + esc(a.originalId) + '</code></td><td>' + esc(a.summary) + '</td>' +
+          '<td><button type="button" class="btn btn-ok btn-sm" data-restore-idx="' + idx + '">Restore</button></td></tr>'
+        ).join('') || '<tr><td colspan="6" class="muted" style="text-align:center;padding:12px;">Archive is empty.</td></tr>';
+      }
+      async function restoreArchivedItem(idx) {
+        const item = state.archive[idx]; if (!item) return;
+        try {
+          const res = await cloudPost({ action: 'restoreArchived', archivedAt: item.archivedAt, originalId: item.originalId }, 'restore');
+          if (res.status !== 'ok') throw new Error(res.message || 'Restore failed');
+          state.students = res.students || state.students;
+          state.incidents = res.incidents || state.incidents;
+          state.archive = res.archive || [];
+          persistData(); refreshAllViews(); renderArchiveTable();
+          toast('Restored ' + item.entityType + ' ' + item.originalId + '!', 'ok');
+        } catch (err) { toast('Restore failed: ' + err.message, 'bad'); }
+      }
+
       function exportAdminExcel() {
-        if (!window.XLSX) { toast('Excel library loading...', 'warn'); return; }
-        const list = getFilteredAdminIncidents();
-        const sum = buildStrikeSummary(list);
+        if (!window.XLSX || !canManageLocalOrAdmin()) return;
+        const list = getFilteredAdminIncidents(), sum = buildStrikeSummary(list);
         const byClass = {}, byReason = {}, byTeacher = {};
         list.forEach((i) => {
           byClass[i.className || 'Unassigned'] = (byClass[i.className || 'Unassigned'] || 0) + 1;
@@ -2521,382 +2227,223 @@
         XLSX.writeFile(wb, 'Principal_Analytics_' + new Date().toISOString().slice(0, 10) + '.xlsx');
       }
 
-      // Reason Chip Manager
+      /* ================= REASON CHIP MANAGER (ADMIN) ================= */
       function renderReasonManager() {
         $('reasonManagerList').innerHTML = state.reasons.map((r, i) => {
           const isAct = r.active !== false;
-          return '<div class="reason-row' + (isAct ? '' : ' hidden-item') + '">' +
-            '<div><strong>' + esc(r.reason) + '</strong> ' + (isAct ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-gray">Hidden</span>') + '</div>' +
-            '<div class="row" style="gap:4px;">' +
-              '<button type="button" class="btn btn-sec btn-sm" data-r-up="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
-              '<button type="button" class="btn btn-sec btn-sm" data-r-dn="' + i + '"' + (i === state.reasons.length - 1 ? ' disabled' : '') + '>↓</button>' +
-              '<button type="button" class="btn btn-sec btn-sm" data-r-tog="' + i + '">' + (isAct ? 'Hide' : 'Show') + '</button>' +
-              '<button type="button" class="btn btn-outline-bad btn-sm" data-r-del="' + i + '">Remove</button>' +
-            '</div>' +
-          '</div>';
+          return '<div class="reason-row' + (isAct ? '' : ' hidden-item') + '"><div><strong>' + esc(r.reason) + '</strong> ' +
+            (isAct ? '<span class="badge b-ok">Active</span>' : '<span class="badge b-gray">Hidden</span>') + '</div>' +
+            '<div class="row" style="gap:4px;"><button type="button" class="btn btn-sec btn-sm" data-r-up="' + i + '"' + (i === 0 ? ' disabled' : '') + '>↑</button>' +
+            '<button type="button" class="btn btn-sec btn-sm" data-r-dn="' + i + '"' + (i === state.reasons.length - 1 ? ' disabled' : '') + '>↓</button>' +
+            '<button type="button" class="btn btn-sec btn-sm" data-r-tog="' + i + '">' + (isAct ? 'Hide' : 'Show') + '</button>' +
+            '<button type="button" class="btn btn-outline-bad btn-sm" data-r-del="' + i + '">Remove</button></div></div>';
         }).join('') || '<div class="muted">No reason chips configured.</div>';
-
-        $('adminReasonPreview').innerHTML = state.reasons
-          .filter((r) => r.active !== false)
-          .map((r) => '<span class="chip">' + esc(r.reason) + '</span>').join('');
+        $('adminReasonPreview').innerHTML = state.reasons.filter((r) => r.active !== false).map((r) => '<span class="chip">' + esc(r.reason) + '</span>').join('');
       }
-
       async function addReasonItem() {
-        const label = $('newReasonInput').value.trim();
-        if (!label) return;
-        if (state.reasons.some((r) => norm(r.reason) === norm(label))) {
-          toast('That reason already exists.', 'warn');
-          return;
-        }
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
+        const label = $('newReasonInput').value.trim(); if (!label) return;
+        if (state.reasons.some((r) => norm(r.reason) === norm(label))) { toast('Reason already exists.', 'warn'); return; }
         if (state.apiUrl) {
-          try {
-            const res = await cloudPost({ action: 'addReason', reason: label }, 'add reason');
-            if (res.status !== 'ok') throw new Error(res.message || 'Failed');
-            state.reasons = res.reasons;
-            state.reasonsSynced = true;
-          } catch (err) { toast('Cloud save failed: ' + err.message, 'bad'); return; }
-        } else {
-          state.reasons.push({ reason: label, active: true, sortOrder: state.reasons.length + 1 });
-        }
-        $('newReasonInput').value = '';
-        persistData();
-        renderReasonChips();
-        renderReasonManager();
-        updateHeaderUI();
-        toast('Reason chip added.', 'ok');
+          try { const res = await cloudPost({ action: 'addReason', reason: label }, 'add reason'); if (res.status !== 'ok') throw new Error(res.message); state.reasons = res.reasons; state.reasonsSynced = true; }
+          catch (err) { toast('Failed: ' + err.message, 'bad'); return; }
+        } else state.reasons.push({ reason: label, active: true, sortOrder: state.reasons.length + 1 });
+        $('newReasonInput').value = ''; persistData(); renderReasonChips(); renderReasonManager(); updateHeaderUI(); toast('Reason added.', 'ok');
       }
-
       async function toggleReasonAt(idx) {
-        const item = state.reasons[idx];
-        if (!item) return;
-        const nextAct = item.active === false;
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
+        const item = state.reasons[idx]; if (!item) return; const next = item.active === false;
         if (state.apiUrl) {
-          try {
-            const res = await cloudPost({ action: 'toggleReason', reason: item.reason, active: nextAct }, 'toggle reason');
-            if (res.status !== 'ok') throw new Error(res.message || 'Failed');
-            state.reasons = res.reasons;
-            state.reasonsSynced = true;
-          } catch (err) { toast('Update failed: ' + err.message, 'bad'); return; }
-        } else {
-          item.active = nextAct;
-        }
-        persistData();
-        renderReasonChips();
-        renderReasonManager();
-        updateHeaderUI();
+          try { const res = await cloudPost({ action: 'toggleReason', reason: item.reason, active: next }, 'toggle reason'); if (res.status !== 'ok') throw new Error(res.message); state.reasons = res.reasons; state.reasonsSynced = true; }
+          catch (err) { toast('Failed: ' + err.message, 'bad'); return; }
+        } else item.active = next;
+        persistData(); renderReasonChips(); renderReasonManager(); updateHeaderUI();
       }
-
       async function moveReasonAt(idx, dir) {
-        const swap = idx + dir;
-        if (swap < 0 || swap >= state.reasons.length) return;
-        const arr = state.reasons.slice();
-        const tmp = arr[idx]; arr[idx] = arr[swap]; arr[swap] = tmp;
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
+        const sw = idx + dir; if (sw < 0 || sw >= state.reasons.length) return;
+        const arr = state.reasons.slice(); const t = arr[idx]; arr[idx] = arr[sw]; arr[sw] = t;
         arr.forEach((r, i) => { r.sortOrder = i + 1; });
         if (state.apiUrl) {
-          try {
-            const res = await cloudPost({ action: 'saveReasons', reasons: arr }, 'reorder reasons');
-            if (res.status !== 'ok') throw new Error(res.message || 'Failed');
-            state.reasons = res.reasons;
-            state.reasonsSynced = true;
-          } catch (err) { toast('Reorder failed: ' + err.message, 'bad'); return; }
-        } else {
-          state.reasons = arr;
-        }
-        persistData();
-        renderReasonChips();
-        renderReasonManager();
+          try { const res = await cloudPost({ action: 'saveReasons', reasons: arr }, 'reorder'); if (res.status !== 'ok') throw new Error(res.message); state.reasons = res.reasons; state.reasonsSynced = true; }
+          catch (err) { toast('Failed: ' + err.message, 'bad'); return; }
+        } else state.reasons = arr;
+        persistData(); renderReasonChips(); renderReasonManager();
       }
-
       async function removeReasonAt(idx) {
-        const item = state.reasons[idx];
-        if (!item || !confirm('Remove reason chip "' + item.reason + '"?')) return;
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
+        const item = state.reasons[idx]; if (!item || !confirm('Remove "' + item.reason + '"?')) return;
         if (state.apiUrl) {
-          try {
-            const res = await cloudPost({ action: 'removeReason', reason: item.reason }, 'remove reason');
-            if (res.status !== 'ok') throw new Error(res.message || 'Failed');
-            state.reasons = res.reasons;
-            state.reasonsSynced = true;
-          } catch (err) { toast('Remove failed: ' + err.message, 'bad'); return; }
-        } else {
-          state.reasons.splice(idx, 1);
-        }
-        persistData();
-        renderReasonChips();
-        renderReasonManager();
+          try { const res = await cloudPost({ action: 'removeReason', reason: item.reason }, 'remove reason'); if (res.status !== 'ok') throw new Error(res.message); state.reasons = res.reasons; state.reasonsSynced = true; }
+          catch (err) { toast('Failed: ' + err.message, 'bad'); return; }
+        } else state.reasons.splice(idx, 1);
+        persistData(); renderReasonChips(); renderReasonManager();
       }
-
-      async function pushAllReasons(listOverride = null) {
-        const list = listOverride || state.reasons;
-        if (!state.apiUrl) {
-          state.reasons = list;
-          persistData();
-          renderReasonChips();
-          renderReasonManager();
-          toast('Saved locally.', 'ok');
-          return;
-        }
+      async function pushAllReasons(override = null) {
+        if (!canManageLocalOrAdmin()) { openAdminAuthModal(); return; }
+        const list = override || state.reasons;
+        if (!state.apiUrl) { state.reasons = list; persistData(); renderReasonChips(); renderReasonManager(); toast('Saved locally.', 'ok'); return; }
         try {
           const res = await cloudPost({ action: 'saveReasons', reasons: list }, 'save reasons');
-          if (res.status !== 'ok') throw new Error(res.message || 'Failed');
-          state.reasons = res.reasons;
-          state.reasonsSynced = true;
-          persistData();
-          renderReasonChips();
-          renderReasonManager();
-          updateHeaderUI();
-          toast('All reasons pushed to Google Sheet.', 'ok');
-        } catch (err) { toast('Push failed: ' + err.message, 'bad'); }
+          if (res.status !== 'ok') throw new Error(res.message);
+          state.reasons = res.reasons; state.reasonsSynced = true; persistData(); renderReasonChips(); renderReasonManager(); updateHeaderUI();
+          toast('Reasons synced to Sheet.', 'ok');
+        } catch (err) { toast('Failed: ' + err.message, 'bad'); }
       }
 
-      /* ================= CLOUD TAB ================= */
+      /* ================= CLOUD SYNC TAB ================= */
       function renderCloudTab() {
         $('apiUrlInput').value = state.apiUrl;
         if (state.apiUrl) {
-          const base = window.location.origin + window.location.pathname;
-          const shareUrl = base + '?api=' + encodeURIComponent(state.apiUrl);
-          $('teacherShareUrl').value = shareUrl;
-          $('waShareBtn').href = 'https://wa.me/?text=' + encodeURIComponent(
-            'Discipline Defaulter Tracker (' + state.schoolName + ')\nOpen this link to connect automatically:\n' + shareUrl
-          );
+          const base = window.location.href.split('?')[0].split('#')[0];
+          const tUrl = base + '?api=' + encodeURIComponent(state.apiUrl);
+          const aUrl = tUrl + '&mode=admin';
+          $('teacherShareUrl').value = tUrl;
+          $('adminShareUrl').value = aUrl;
+          $('waTeacherShareBtn').href = 'https://wa.me/?text=' + encodeURIComponent('Discipline Defaulter Tracker (' + state.schoolName + ')\nOpen this link in Chrome/Safari to scan student IDs:\n' + tUrl);
           $('shareCard').style.display = 'block';
-        } else {
-          $('shareCard').style.display = 'none';
-        }
+        } else $('shareCard').style.display = 'none';
 
         $('diagGrid').innerHTML =
-          diagTile('Mode', state.apiUrl ? 'Online-First Cloud' : 'Local Demo Only') +
+          diagTile('View Mode', !state.apiUrl ? 'Setup / Demo' : (isAdminAuthenticated() ? 'Admin (Authenticated)' : 'Teacher (Restricted)')) +
+          diagTile('Admin PIN on Sheet', state.adminPinConfigured === null ? 'Unknown (Ping)' : (state.adminPinConfigured ? 'Configured ✓' : 'Not set yet')) +
           diagTile('Network', navigator.onLine ? 'Online' : 'Offline') +
           diagTile('Last Sync', state.lastSync ? fmtDate(state.lastSync) : 'Never') +
           diagTile('Cached Students', state.students.length) +
           diagTile('Synced Incidents', state.incidents.length) +
-          diagTile('Reason Chips', state.reasons.length + (state.reasonsSynced ? ' (Sheet)' : ' (Local)')) +
-          diagTile('Held Draft', state.heldDraft ? '1 unsent (Retry on Log tab)' : 'None') +
+          diagTile('Held Draft', state.heldDraft ? '1 unsent' : 'None') +
           diagTile('Last Ping', state.lastPingInfo);
       }
-
-      function diagTile(k, v) {
-        return '<div class="diag-item"><div class="diag-k">' + esc(k) + '</div><div class="diag-v">' + esc(v) + '</div></div>';
-      }
+      const diagTile = (k, v) => '<div class="diag-item"><div class="diag-k">' + esc(k) + '</div><div class="diag-v">' + esc(v) + '</div></div>';
 
       /* ================= MODALS ================= */
-      function closeModal(id) { $(id).classList.remove('open'); }
-
+      const closeModal = (id) => $(id).classList.remove('open');
       function openWaModal(studentId, autoAlert = false) {
-        const st = findStudentById(studentId);
-        const incs = getStudentIncidents(studentId, st ? st.uid : '');
+        const st = findStudentById(studentId), incs = getStudentIncidents(studentId, st ? st.uid : '');
         const name = st ? st.name : (incs[0] ? incs[0].studentName : studentId);
         const cls = st ? st.className : (incs[0] ? incs[0].className : '');
         const sec = st ? st.section : (incs[0] ? incs[0].section : '');
         state.waStudentId = studentId;
-
-        $('waModalTitle').textContent = (autoAlert || incs.length >= 3)
-          ? ('🚨 3-Strike Alert (' + incs.length + ' Strikes)')
-          : ('WhatsApp Warning (' + incs.length + ' Strike' + (incs.length === 1 ? '' : 's') + ')');
+        $('waModalTitle').textContent = (autoAlert || incs.length >= 3) ? ('🚨 3-Strike Alert (' + incs.length + ' Strikes)') : ('WhatsApp Warning (' + incs.length + ')');
         $('waStudentInfo').innerHTML = '<strong>' + esc(name) + '</strong> · Class ' + esc(cls) + (sec ? '-' + esc(sec) : '') + ' · ID: ' + esc(studentId);
-        $('waHistoryList').innerHTML = incs.map((i, idx) =>
-          '<div style="padding:4px 0;border-bottom:1px solid #e2e8f0;">' +
-            '<strong>' + (incs.length - idx) + '. ' + esc(i.reason) + '</strong> — ' + fmtDate(i.timestamp) +
-            ' <span class="muted">(' + esc(i.teacherName || 'Teacher') + ')</span>' +
-          '</div>'
-        ).join('') || '<div class="muted">No incidents recorded.</div>';
-
+        $('waHistoryList').innerHTML = incs.map((i, idx) => '<div style="padding:4px 0;border-bottom:1px solid #e2e8f0;"><strong>' + (incs.length - idx) + '. ' + esc(i.reason) + '</strong> — ' + fmtDate(i.timestamp) + ' <span class="muted">(' + esc(i.teacherName || 'Teacher') + ')</span></div>').join('') || '<div class="muted">No incidents.</div>';
         $('waPhoneInput').value = st ? (st.parentPhone || '') : '';
+        $('waPhoneInput').disabled = Boolean(st && st.parentPhone && !canManageLocalOrAdmin());
+        $('saveWaPhoneBtn').style.display = (st && st.parentPhone && !canManageLocalOrAdmin()) ? 'none' : '';
         const lines = incs.map((i, idx) => (idx + 1) + ') ' + i.reason + ' (' + fmtDate(i.timestamp) + ')').join('\n');
-        $('waMessageText').value =
-          'Dear Parent,\n\n' +
-          'This is an official discipline notice from ' + state.schoolName + ' regarding your ward ' +
-          name + ' (Class ' + cls + (sec ? '-' + sec : '') + ', ID: ' + studentId + ').\n\n' +
-          'Total recorded incidents: ' + incs.length + '\n' +
-          lines + '\n\n' +
-          'Kindly contact the class teacher / school office at the earliest.\n\n' +
-          'Regards,\n' + (state.teacherName || 'Class Teacher') + '\n' + state.schoolName;
-
+        $('waMessageText').value = 'Dear Parent,\n\nThis is an official discipline notice from ' + state.schoolName + ' regarding your ward ' + name + ' (Class ' + cls + (sec ? '-' + sec : '') + ', ID: ' + studentId + ').\n\nTotal recorded incidents: ' + incs.length + '\n' + lines + '\n\nKindly contact the class teacher / school office at the earliest.\n\nRegards,\n' + (state.teacherName || 'Class Teacher') + '\n' + state.schoolName;
         $('waModal').classList.add('open');
       }
-
       async function saveWaPhone(silent = false) {
-        const phone = $('waPhoneInput').value.trim();
-        const st = findStudentById(state.waStudentId);
-        if (!st || !phone) return;
+        const phone = $('waPhoneInput').value.trim(), st = findStudentById(state.waStudentId);
+        if (!st || !phone || $('waPhoneInput').disabled) return;
         if (state.apiUrl) {
           try {
-            await cloudPost({ action: 'updatePhone', studentId: st.id, parentPhone: phone }, 'save phone');
-          } catch (err) {
-            if (!silent) toast('Phone save failed: ' + err.message, 'bad');
-            return;
-          }
+            const res = await cloudPost({ action: 'updatePhone', studentId: st.id, parentPhone: phone }, 'save phone');
+            if (res.status !== 'ok') throw new Error(res.message || 'Save blocked');
+          } catch (err) { if (!silent) toast(err.message, 'bad'); return; }
         }
-        st.parentPhone = phone;
-        persistData();
-        renderStudentsTab();
+        st.parentPhone = phone; persistData(); renderStudentsTab();
         if (!silent) toast('Parent phone saved.', 'ok');
       }
-
       async function sendWaMessage() {
-        const raw = $('waPhoneInput').value.trim();
-        const num = fmtPhoneWA(raw);
-        if (!num || num.length < 10) {
-          toast('Enter a valid parent mobile number first.', 'warn');
-          $('waPhoneInput').focus();
-          return;
-        }
+        const num = fmtPhoneWA($('waPhoneInput').value.trim());
+        if (!num || num.length < 10) { toast('Enter a valid parent mobile number first.', 'warn'); return; }
         await saveWaPhone(true);
-        const url = 'https://wa.me/' + num + '?text=' + encodeURIComponent($('waMessageText').value);
-        window.open(url, '_blank', 'noopener');
+        window.open('https://wa.me/' + num + '?text=' + encodeURIComponent($('waMessageText').value), '_blank', 'noopener');
       }
-
       function openHistoryModal(studentId) {
-        const st = findStudentById(studentId);
-        const incs = getStudentIncidents(studentId, st ? st.uid : '');
-        $('historyModalTitle').textContent = (st ? st.name : studentId) + ' — Incident History (' + incs.length + ')';
+        const st = findStudentById(studentId), incs = getStudentIncidents(studentId, st ? st.uid : '');
+        $('historyModalTitle').textContent = (st ? st.name : studentId) + ' — History (' + incs.length + ')';
         $('historyModalBody').innerHTML = incs.map((i) =>
-          '<div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;">' +
-            '<div class="row" style="justify-content:space-between;"><strong>' + esc(i.reason) + '</strong><span class="muted">' + fmtDate(i.timestamp) + '</span></div>' +
-            '<div class="muted">Logged by: ' + esc(i.teacherName || 'Teacher') + ' · ID: ' + esc(i.id) + '</div>' +
-          '</div>'
+          '<div style="padding:8px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;"><div class="row" style="justify-content:space-between;"><strong>' + esc(i.reason) + '</strong><span class="muted">' + fmtDate(i.timestamp) + '</span></div><div class="muted">Logged by: ' + esc(i.teacherName || 'Teacher') + '</div></div>'
         ).join('') || '<div class="muted">No incidents recorded.</div>';
         $('historyModal').classList.add('open');
       }
-
       let promptCallback = null;
       function openTextPrompt(title, label, initial, cb) {
-        $('tpTitle').textContent = title;
-        $('tpLabel').textContent = label;
-        $('tpInput').value = initial || '';
-        promptCallback = cb;
-        $('textPromptModal').classList.add('open');
-        setTimeout(() => $('tpInput').focus(), 50);
+        $('tpTitle').textContent = title; $('tpLabel').textContent = label; $('tpInput').value = initial || '';
+        promptCallback = cb; $('textPromptModal').classList.add('open'); setTimeout(() => $('tpInput').focus(), 50);
       }
 
       function refreshAllViews() {
-        populateClassFilters();
-        updateHeaderUI();
-        renderHeldDraftCard();
-        renderReasonChips();
-        renderSelectedStudent();
-        renderDefaultersTab();
-        renderStudentsTab();
-        renderAdminTab();
-        renderCloudTab();
+        populateClassFilters(); updateModeUI(); renderHeldDraftCard(); renderReasonChips();
+        renderSelectedStudent(); renderDefaultersTab(); renderStudentsTab(); renderAdminTab(); renderCloudTab();
       }
 
-      /* ================= EVENT BINDINGS ================= */
+      /* ================= EVENTS ================= */
       function bindEvents() {
-        // Tabs
-        document.querySelectorAll('.tab-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-            document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-            btn.classList.add('active');
-            $('tab-' + btn.dataset.tab).classList.add('active');
-            if (btn.dataset.tab !== 'log') stopScanner();
-            if (btn.dataset.tab === 'admin') renderAdminTab();
-            if (btn.dataset.tab === 'cloud') renderCloudTab();
-          });
-        });
-
-        // Header buttons
+        document.querySelectorAll('.tab-btn').forEach((btn) => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
         $('schoolPillBtn').addEventListener('click', () => {
-          openTextPrompt('School Name', 'Shown on header, ID cards, reports & WhatsApp notices:', state.schoolName, (v) => {
-            state.schoolName = v; localStorage.setItem(K.SCHOOL, v); updateHeaderUI();
-          });
+          if (!canManageLocalOrAdmin()) return;
+          openTextPrompt('School Name', 'Shown on header, ID cards & WhatsApp notices:', state.schoolName, (v) => { state.schoolName = v; localStorage.setItem(K.SCHOOL, v); updateHeaderUI(); });
         });
-        $('teacherPillBtn').addEventListener('click', () => {
-          openTextPrompt('Your Teacher Name', 'Recorded as "Logged By" on every scan:', state.teacherName, (v) => {
-            state.teacherName = v; localStorage.setItem(K.TEACHER, v); updateHeaderUI();
-          });
-        });
+        $('teacherPillBtn').addEventListener('click', () => openTextPrompt('Your Teacher Name', 'Recorded as "Logged By" on every scan:', state.teacherName, (v) => { state.teacherName = v; localStorage.setItem(K.TEACHER, v); updateHeaderUI(); }));
         $('syncPillBtn').addEventListener('click', () => syncFromCloud(false));
         $('netRetryBtn').addEventListener('click', () => syncFromCloud(false));
+        $('adminLoginOpenBtn').addEventListener('click', () => openAdminAuthModal());
+        $('adminLogoutBtn').addEventListener('click', logoutAdmin);
+        $('bannerLogoutBtn').addEventListener('click', logoutAdmin);
+        $('aaSubmitBtn').addEventListener('click', submitAdminAuth);
+        $('aaPinInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && $('aaConfirmWrap').style.display === 'none') submitAdminAuth(); });
+        $('aaPinConfirm').addEventListener('keydown', (e) => { if (e.key === 'Enter') submitAdminAuth(); });
+        $('changePinBtn').addEventListener('click', () => $('changePinModal').classList.add('open'));
+        $('cpSaveBtn').addEventListener('click', submitChangePin);
 
-        // Modal close
         document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => closeModal(b.dataset.close)));
         document.querySelectorAll('.modal-bg').forEach((m) => m.addEventListener('click', (e) => { if (e.target === m) m.classList.remove('open'); }));
-        $('tpSaveBtn').addEventListener('click', () => {
-          const val = $('tpInput').value.trim();
-          if (!val) return;
-          closeModal('textPromptModal');
-          if (promptCallback) promptCallback(val);
-        });
+        $('tpSaveBtn').addEventListener('click', () => { const v = $('tpInput').value.trim(); if (!v) return; closeModal('textPromptModal'); if (promptCallback) promptCallback(v); });
+        $('tpInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('tpSaveBtn').click(); });
 
-        // Scan mode & camera controls
         $('scanModePills').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-mode]');
-          if (!btn) return;
+          const btn = e.target.closest('[data-mode]'); if (!btn) return;
           document.querySelectorAll('#scanModePills .mode-pill').forEach((p) => p.classList.remove('active'));
-          btn.classList.add('active');
-          state.scanMode = btn.dataset.mode;
-          if (state.scanning) startScanner();
+          btn.classList.add('active'); state.scanMode = btn.dataset.mode; if (state.scanning) startScanner();
         });
         $('startCamBtn').addEventListener('click', startScanner);
         $('stopCamBtn').addEventListener('click', stopScanner);
         $('switchCamBtn').addEventListener('click', () => {
-          state.camIdx = (state.camIdx + 1) % Math.max(1, state.cameras.length);
+          if (state.usingFacingMode || state.cameras.length < 2) {
+            state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
+          } else {
+            state.camIdx = (state.camIdx + 1) % state.cameras.length;
+          }
           startScanner();
         });
         $('torchBtn').addEventListener('click', async () => {
-          try {
-            state.torchOn = !state.torchOn;
-            await state.scanner.getRunningTrackCameraCapabilities().torchFeature().apply(state.torchOn);
-            $('torchBtn').textContent = state.torchOn ? 'Torch On' : 'Torch';
-          } catch (e) {}
+          try { state.torchOn = !state.torchOn; await state.scanner.getRunningTrackCameraCapabilities().torchFeature().apply(state.torchOn); $('torchBtn').textContent = state.torchOn ? 'Torch On' : 'Torch'; } catch (e) {}
         });
         $('zoomSlider').addEventListener('input', async (e) => {
-          const v = Number(e.target.value);
-          $('zoomVal').textContent = v.toFixed(1) + '×';
+          const v = Number(e.target.value); $('zoomVal').textContent = v.toFixed(1) + '×';
           try { await state.scanner.getRunningTrackCameraCapabilities().zoomFeature().apply(v); } catch (err) {}
         });
         $('scanPhotoInput').addEventListener('change', (e) => scanPhotoFile(e.target.files[0]));
         $('simQrBtn').addEventListener('click', () => {
-          if (!state.students.length) { toast('Add or import a student first.', 'warn'); return; }
+          if (!state.students.length) return;
           const st = state.students[Math.floor(Math.random() * Math.min(3, state.students.length))];
           handleScanSuccess(JSON.stringify({ id: st.id, uid: st.uid || '' }));
         });
         $('simBarcodeBtn').addEventListener('click', () => {
-          const withUid = state.students.filter((s) => s.uid);
-          if (!withUid.length) { toast('No student has a UID yet.', 'warn'); return; }
+          const withUid = state.students.filter((s) => s.uid); if (!withUid.length) return;
           handleScanSuccess(withUid[Math.floor(Math.random() * Math.min(3, withUid.length))].uid);
         });
 
-        // Held draft
         $('retryHeldBtn').addEventListener('click', () => { if (state.heldDraft) executeSaveDraft(state.heldDraft, false); });
-        $('discardHeldBtn').addEventListener('click', () => {
-          if (confirm('Discard this unsent incident draft?')) {
-            state.heldDraft = null; persistData(); renderHeldDraftCard(); renderCloudTab();
-          }
-        });
-
-        // Unmatched recovery
+        $('discardHeldBtn').addEventListener('click', () => { if (confirm('Discard unsent draft?')) { state.heldDraft = null; persistData(); renderHeldDraftCard(); renderCloudTab(); } });
         $('closeUnmatchedBtn').addEventListener('click', () => { state.unmatchedScan = null; $('unmatchedWrap').style.display = 'none'; });
         $('unmatchedSearch').addEventListener('input', renderUnmatchedMatches);
-        $('unmatchedResults').addEventListener('click', (e) => {
-          const el = e.target.closest('[data-link-sid]');
-          if (el) linkUidToStudent(el.dataset.linkSid);
-        });
-        $('addUnmatchedNewBtn').addEventListener('click', () => {
-          const uid = state.unmatchedScan ? (state.unmatchedScan.candidateUid || state.unmatchedScan.raw) : '';
-          openStudentModal('', uid);
-        });
+        $('unmatchedResults').addEventListener('click', (e) => { const el = e.target.closest('[data-link-sid]'); if (el) linkUidToStudent(el.dataset.linkSid); });
+        $('addUnmatchedNewBtn').addEventListener('click', () => openStudentModal('', state.unmatchedScan ? (state.unmatchedScan.candidateUid || state.unmatchedScan.raw) : ''));
 
-        // Manual search & incident form
         $('manualSearchInput').addEventListener('input', renderManualSearch);
         $('manualClassFilter').addEventListener('change', renderManualSearch);
-        $('manualSearchResults').addEventListener('click', (e) => {
-          const el = e.target.closest('[data-pick-sid]');
-          if (el) selectStudent(el.dataset.pickSid);
-        });
-        $('reasonChipsWrap').addEventListener('click', (e) => {
-          const btn = e.target.closest('[data-chip]');
-          if (!btn) return;
-          $('reasonInput').value = btn.dataset.chip;
-          renderReasonChips();
-        });
+        $('manualSearchResults').addEventListener('click', (e) => { const el = e.target.closest('[data-pick-sid]'); if (el) selectStudent(el.dataset.pickSid); });
+        $('reasonChipsWrap').addEventListener('click', (e) => { const b = e.target.closest('[data-chip]'); if (b) { $('reasonInput').value = b.dataset.chip; renderReasonChips(); } });
         $('reasonInput').addEventListener('input', renderReasonChips);
         $('refreshChipsBtn').addEventListener('click', syncReasonsOnly);
         $('logIncidentBtn').addEventListener('click', submitIncident);
         $('clearStudentBtn').addEventListener('click', clearSelectedStudent);
 
-        // Defaulters & Logs
         $('defSearch').addEventListener('input', renderDefaultersTab);
         $('defClassFilter').addEventListener('change', renderDefaultersTab);
         $('defStrikeFilter').addEventListener('change', renderDefaultersTab);
@@ -2908,7 +2455,6 @@
           const d = e.target.closest('[data-del-inc]'); if (d) deleteIncident(d.dataset.delInc);
         });
 
-        // Student Database & Import
         const dz = $('excelDropzone');
         dz.addEventListener('click', () => $('excelFileInput').click());
         dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('drag'); });
@@ -2930,48 +2476,21 @@
         });
         $('clearUidBtn').addEventListener('click', () => { $('mStuUid').value = ''; });
         $('saveStudentBtn').addEventListener('click', saveStudentForm);
-        $('printIdCardBtn').addEventListener('click', () => {
-          document.body.dataset.printMode = 'idcard';
-          window.print();
-          setTimeout(() => { delete document.body.dataset.printMode; }, 400);
-        });
+        $('printIdCardBtn').addEventListener('click', () => { document.body.dataset.printMode = 'idcard'; window.print(); setTimeout(() => { delete document.body.dataset.printMode; }, 400); });
 
-        // Admin Analytics & Reasons
         $('adminTimeFilter').addEventListener('change', renderAdminTab);
         $('adminClassFilter').addEventListener('change', () => { state.adminBarClass = ''; renderAdminTab(); });
         $('classBarChart').addEventListener('click', (e) => {
-          const row = e.target.closest('[data-bar-cls]');
-          if (!row) return;
-          const clicked = row.dataset.barCls;
-          state.adminBarClass = norm(state.adminBarClass) === norm(clicked) ? '' : clicked;
-          $('adminClassFilter').value = '';
-          renderAdminTab();
+          const row = e.target.closest('[data-bar-cls]'); if (!row) return;
+          state.adminBarClass = norm(state.adminBarClass) === norm(row.dataset.barCls) ? '' : row.dataset.barCls;
+          $('adminClassFilter').value = ''; renderAdminTab();
         });
         $('repeatLeaderBody').addEventListener('click', (e) => {
           const h = e.target.closest('[data-hist-sid]'); if (h) openHistoryModal(h.dataset.histSid);
           const w = e.target.closest('[data-wa-sid]'); if (w) openWaModal(w.dataset.waSid, false);
         });
-        $('pinToggleBtn').addEventListener('click', () => {
-          if (localStorage.getItem(K.ADMIN_PIN)) {
-            if (confirm('Remove local Admin PIN lock?')) { localStorage.removeItem(K.ADMIN_PIN); state.adminUnlocked = true; renderAdminTab(); }
-          } else {
-            openTextPrompt('Set Local Admin PIN', 'Enter a 4–6 digit PIN (convenience lock stored on this device):', '', (v) => {
-              localStorage.setItem(K.ADMIN_PIN, v); state.adminUnlocked = true; renderAdminTab(); toast('PIN lock set.', 'ok');
-            });
-          }
-        });
-        $('adminUnlockBtn').addEventListener('click', () => {
-          if ($('adminUnlockInput').value === localStorage.getItem(K.ADMIN_PIN)) {
-            state.adminUnlocked = true; $('adminUnlockInput').value = ''; renderAdminTab();
-          } else { toast('Incorrect PIN.', 'bad'); }
-        });
-        $('printBriefingBtn').addEventListener('click', () => {
-          document.body.dataset.printMode = 'admin';
-          window.print();
-          setTimeout(() => { delete document.body.dataset.printMode; }, 400);
-        });
+        $('printBriefingBtn').addEventListener('click', () => { document.body.dataset.printMode = 'admin'; window.print(); setTimeout(() => { delete document.body.dataset.printMode; }, 400); });
         $('exportAdminBtn').addEventListener('click', exportAdminExcel);
-
         $('addReasonBtn').addEventListener('click', addReasonItem);
         $('newReasonInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') addReasonItem(); });
         $('reasonManagerList').addEventListener('click', (e) => {
@@ -2982,49 +2501,40 @@
         });
         $('adminSyncReasonsBtn').addEventListener('click', syncReasonsOnly);
         $('adminPushReasonsBtn').addEventListener('click', () => pushAllReasons());
-        $('adminResetReasonsBtn').addEventListener('click', () => {
-          if (confirm('Reset reason chips back to the default 8 items?')) {
-            pushAllReasons(DEFAULT_REASONS.map((r, i) => ({ reason: r, active: true, sortOrder: i + 1 })));
-          }
-        });
+        $('adminResetReasonsBtn').addEventListener('click', () => { if (confirm('Reset reason chips to default 8?')) pushAllReasons(DEFAULT_REASONS.map((r, i) => ({ reason: r, active: true, sortOrder: i + 1 }))); });
+        $('loadArchiveBtn').addEventListener('click', loadArchiveList);
+        $('archiveTableBody').addEventListener('click', (e) => { const b = e.target.closest('[data-restore-idx]'); if (b) restoreArchivedItem(Number(b.dataset.restoreIdx)); });
 
-        // Cloud Tab
         $('saveApiBtn').addEventListener('click', async () => {
           const url = $('apiUrlInput').value.trim();
           if (!url || !url.startsWith('https://')) { toast('Enter a valid https:// Apps Script URL.', 'warn'); return; }
-          state.apiUrl = url;
-          localStorage.setItem(K.API, url);
-          await syncFromCloud(false);
+          state.apiUrl = url; localStorage.setItem(K.API, url); clearAdminSession(false);
+          const ok = await syncFromCloud(false);
+          if (!ok) return;
+          if (state.adminPinConfigured === false) openAdminAuthModal('Now create your Admin PIN to lock Student Database, Deletes & Analytics.');
+          else openAdminAuthModal('Connected! Enter your Admin PIN to stay in Admin Mode, or Cancel for Teacher View.');
         });
         $('pingBtn').addEventListener('click', pingCloud);
         $('cloudSyncReasonsBtn').addEventListener('click', syncReasonsOnly);
         $('disconnectApiBtn').addEventListener('click', () => {
-          if (!confirm('Disconnect Google Sheet and switch to local demo mode?')) return;
-          state.apiUrl = ''; localStorage.removeItem(K.API); updateHeaderUI(); renderCloudTab(); toast('Disconnected.', 'warn');
+          if (!confirm('Disconnect Google Sheet and return to Setup / Demo Mode on this device?')) return;
+          state.apiUrl = ''; localStorage.removeItem(K.API); clearAdminSession(false); refreshAllViews(); toast('Disconnected.', 'warn');
         });
-        $('copyShareBtn').addEventListener('click', async () => {
-          try { await navigator.clipboard.writeText($('teacherShareUrl').value); toast('Teacher link copied!', 'ok'); }
-          catch (e) { $('teacherShareUrl').select(); document.execCommand('copy'); toast('Link copied!', 'ok'); }
+        $('copyTeacherShareBtn').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText($('teacherShareUrl').value); toast('Teacher link copied!', 'ok'); } catch (e) { $('teacherShareUrl').select(); document.execCommand('copy'); toast('Copied!', 'ok'); }
         });
-        $('toggleGuideBtn').addEventListener('click', () => {
-          $('guideBody').style.display = $('guideBody').style.display === 'none' ? 'block' : 'none';
+        $('copyAdminShareBtn').addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText($('adminShareUrl').value); toast('Admin sign-in link copied!', 'ok'); } catch (e) { $('adminShareUrl').select(); document.execCommand('copy'); toast('Copied!', 'ok'); }
         });
 
-        // WhatsApp Modal
         $('saveWaPhoneBtn').addEventListener('click', () => saveWaPhone(false));
         $('sendWaBtn').addEventListener('click', sendWaMessage);
 
-        // Network & Visibility Listeners
-        window.addEventListener('online', () => {
-          updateHeaderUI();
-          if (state.apiUrl) syncFromCloud(true);
-        });
+        window.addEventListener('online', () => { updateHeaderUI(); if (state.apiUrl) syncFromCloud(true); });
         window.addEventListener('offline', updateHeaderUI);
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) state.lastHiddenAt = Date.now();
-          else if (state.apiUrl && navigator.onLine && state.lastHiddenAt && Date.now() - state.lastHiddenAt > 60000) {
-            syncFromCloud(true);
-          }
+          else if (state.apiUrl && navigator.onLine && state.lastHiddenAt && Date.now() - state.lastHiddenAt > 60000) syncFromCloud(true);
         });
       }
 
@@ -3032,7 +2542,11 @@
       loadState();
       bindEvents();
       refreshAllViews();
-      if (state.apiUrl && navigator.onLine) syncFromCloud(true);
+      if (state.apiUrl && navigator.onLine) {
+        verifySavedAdminSession().then(() => syncFromCloud(true)).then(() => {
+          if (state.wantAdminPrompt && !isAdminAuthenticated()) openAdminAuthModal();
+        });
+      }
     })();
   </script>
 </body>
